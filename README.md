@@ -80,3 +80,7 @@ describe, food database, saved foods, log exercise, assistant), manual workouts 
 allowance via a MET estimate, and Progress shows a weight trend, weight changes and BMI. Apple Health / Apple Watch
 integration is Phase 3 and not yet wired — activity credit settings exist but no activity data is
 imported. See `docs/PLAN.md` for the phase roadmap.
+
+## Installable web app
+
+For local production builds, iPhone installation and Vercel setup, see the [web guide](docs/WEB.md). Open the [phone-width browser review](docs/review/web-app-review.html) locally to see the main screens with fictional data.

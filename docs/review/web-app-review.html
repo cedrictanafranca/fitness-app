@@ -1,0 +1,28 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fuel · Browser review</title>
+<style>
+*{box-sizing:border-box}body{max-width:1080px;margin:auto;padding:clamp(16px,4vw,48px);background:#f4f6ef;color:#18281e;font:16px/1.6 system-ui,sans-serif}h1{font-size:clamp(38px,7vw,70px);line-height:1.03;letter-spacing:-.06em;margin:.4em 0}h2{margin-top:2em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px}figure{margin:0}img{width:100%;height:auto;border-radius:16px;border:1px solid #c4cec3}figcaption{font-weight:650}th,td{padding:8px;text-align:left;border-bottom:1px solid #c4cec3}table{border-collapse:collapse;width:100%}pre{white-space:pre-wrap;padding:14px;background:#e5ebdf}a{color:#245d3f}
+</style><main><h1>Fuel on your phone</h1><p>The production build at 390 × 844 CSS pixels, with fictional diary entries. Home reopened with the server stopped and displayed the same meal, macro totals and water log.</p>
+<section>
+<figure><a href="home.png"><img src="home.png" alt="Daily totals screen" loading="lazy"></a><figcaption>Daily totals</figcaption></figure>
+<figure><a href="log.png"><img src="log.png" alt="Log a meal screen" loading="lazy"></a><figcaption>Log a meal</figcaption></figure>
+<figure><a href="capture.png"><img src="capture.png" alt="Camera and barcode screen" loading="lazy"></a><figcaption>Camera and barcode</figcaption></figure>
+<figure><a href="progress.png"><img src="progress.png" alt="Weight trend screen" loading="lazy"></a><figcaption>Weight trend</figcaption></figure>
+<figure><a href="recipes.png"><img src="recipes.png" alt="Recipes and saved foods screen" loading="lazy"></a><figcaption>Recipes and saved foods</figcaption></figure>
+<figure><a href="settings.png"><img src="settings.png" alt="Profile and targets screen" loading="lazy"></a><figcaption>Profile and targets</figcaption></figure>
+</section><h2>Cal AI parity</h2><table><tr><th>Feature</th><th>Implementation and verification</th></tr><tr><th>Photo to calories</th><td>Implemented. Browser capture feeds the existing AI and deterministic meal review. Live Claude call and physical camera unverified.</td></tr>
+<tr><th>Barcode scan</th><td>Implemented. Decode a package photo or enter digits, then review the database portion. Physical package unverified.</td></tr>
+<tr><th>Text and voice log</th><td>Implemented. Voice requires browser speech recognition or keyboard dictation. Physical microphone unverified.</td></tr>
+<tr><th>Daily calorie and macro rings</th><td>Done. Reloaded with a synthetic meal.</td></tr>
+<tr><th>Goals from onboarding</th><td>Done for user-entered targets, age, height, weight, activity and goal. Automatic target recommendations are not implemented.</td></tr>
+<tr><th>Weight log and progress chart</th><td>Done. Chart rendered with six synthetic weigh-ins.</td></tr>
+<tr><th>Streaks</th><td>Done. One-day streak displayed.</td></tr>
+<tr><th>Saved foods and recents</th><td>Done in the shared food picker.</td></tr>
+<tr><th>Edit portion</th><td>Done in the shared quantity and meal review screens.</td></tr>
+<tr><th>Water</th><td>Done. Per-day total survived offline reload.</td></tr>
+<tr><th>Exercise burn adjustment</th><td>Done through manual workout logging and configurable calorie credit.</td></tr>
+<tr><th>History by day</th><td>Done through the dashboard date selector.</td></tr>
+</table><h2>Try the production build locally</h2><pre>git switch web-app
+npm ci
+cp .env.example .env
+npm run build:web
+npx expo serve</pre><p>Set private provider keys in .env before building to try AI and USDA. Open the printed localhost address. For an iPhone install, open the HTTPS deployment in Safari and choose Share → Add to Home Screen. Use the installed icon for subsequent logging.</p><p>Physical iPhone installation, camera, speech recognition and live AI are pending device verification. Hosting and cross-device sync are optional decisions. <a href="../WEB.md">Deployment guide</a></p></main></html>
