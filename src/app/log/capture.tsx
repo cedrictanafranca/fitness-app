@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,9 +11,12 @@ import { cancelLogFlow } from '@/features/log/nav';
 import { errorMessage } from '@/features/log/format';
 import { CAMERA_PICTURE_OPTIONS, fromCameraPicture, pickFromLibrary } from '@/services/camera';
 
+import { draftFor } from '@/features/log/draft-store';
+
 const CORNER = 36;
 
 export default function CaptureScreen() {
+  const {from, mealId} = useLocalSearchParams<{from?:string;mealId?:string}>();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
@@ -33,7 +36,8 @@ export default function CaptureScreen() {
       const pic = await camera.current.takePictureAsync(CAMERA_PICTURE_OPTIONS);
       const photo = fromCameraPicture(pic);
       if (!photo) throw new Error('The photo could not be read. Please try again.');
-      updateComposer({ photo });
+      if (from === 'review') draftFor(mealId).updateDraft({photoUri:photo.uri});
+      else updateComposer({ photo });
       done();
     } catch (e) {
       setError(errorMessage(e, 'Could not take the photo. You can pick one from your library instead.'));
@@ -47,7 +51,8 @@ export default function CaptureScreen() {
     try {
       const photo = await pickFromLibrary();
       if (photo) {
-        updateComposer({ photo });
+        if (from === 'review') draftFor(mealId).updateDraft({photoUri:photo.uri});
+      else updateComposer({ photo });
         done();
       }
     } catch (e) {

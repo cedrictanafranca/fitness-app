@@ -23,7 +23,7 @@ export function createStore<T>(initial: T): Store<T> {
     state = typeof next === 'function' ? (next as (prev: T) => T)(state) : next;
     listeners.forEach((l) => l());
   };
-  const use = () => useSyncExternalStore(subscribe, get, get);
+  const use = () => useSyncExternalStore(subscribe, get, () => initial);
 
   return { get, set, subscribe, use };
 }

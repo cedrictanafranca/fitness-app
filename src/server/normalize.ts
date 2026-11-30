@@ -1,3 +1,4 @@
+import { normalizeBarcode } from '../core/foods/barcode';
 /**
  * Pure normalizers + ranking for food-database responses (USDA FoodData Central, Open Food Facts).
  * No I/O here so they are unit-testable (see src/core/foods/normalize.test.ts).
@@ -190,7 +191,7 @@ export function normalizeOffProduct(p: OffProduct): NormalizedFood | null {
         fat: round1(num(n['fat_100g']) ?? 0),
       },
       source: 'openfoodfacts',
-      sourceRef: `off:${code}`,
+      sourceRef: `off:${normalizeBarcode(code)}`,
       servings,
     },
   };
