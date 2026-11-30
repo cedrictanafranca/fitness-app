@@ -5,6 +5,7 @@
   "dependencies": {
     "@anthropic-ai/sdk": "^1.3.0",
     "@expo/ui": "~58.0.24",
+    "@zxing/browser": "^0.2.1",
     "expo": "~58.0.20",
     "expo-camera": "~58.0.13",
     "expo-constants": "~58.0.13",
