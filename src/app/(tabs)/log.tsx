@@ -27,17 +27,16 @@ const ASSISTANT_HREF = '/assistant' as unknown as Href;
 export default function LogScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {run: pickPhoto} = useFocusedRequest('log');
+  const { run: pickPhoto } = useFocusedRequest('log');
+  const { busy, cancel: cancelAnalysis, run: runAnalysis } = useFocusedRequest('log-analysis');
   const review = draftFor().useDraft();
   const c = useComposer();
   const speech = useSpeechToText();
 
   const [photoSheet, setPhotoSheet] = useState(false);
   const [recentSheet, setRecentSheet] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const busyRef = useRef(false);
   const baseText = useRef('');
 
   // Stream the live transcript into the text field while listening.
@@ -59,35 +58,29 @@ export default function LogScreen() {
 
   const canAnalyze = (!!c.photo || c.text.trim().length > 0) && !busy;
 
-  const analyze = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
+  const analyze = () => runAnalysis(async signal => {
     if (speech.listening) speech.stop();
-    setBusy(true);
     setError(null);
-    try {
-      const draft = await analyzeComposer(c);
-      resetDraft(draft);
-      goReview();
-    } catch (e) {
-      setError(errorMessage(e, 'Analysis failed.'));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+    const draft = await analyzeComposer(c, signal);
+    if (signal.aborted) return;
+    resetDraft(draft);
+    goReview();
+  }, e => setError(errorMessage(e, 'Analysis failed.')));
 
   const addManually = () => {
+    cancelAnalysis();
     resetDraft({ mealType: c.mealType, photoUri: c.photo?.uri, inputText: c.text.trim() || undefined });
     goSearch('start');
   };
 
   const searchFood = () => {
+    cancelAnalysis();
     resetDraft({ mealType: c.mealType });
     goSearch('start');
   };
 
   const repeatMeal = (meal: Meal) => {
+    cancelAnalysis();
     setRecentSheet(false);
     startDraftFromMeal(meal, c.mealType);
     goReview();
@@ -121,7 +114,10 @@ export default function LogScreen() {
           ]}>
           <ThemedText type="subtitle">Log a meal</ThemedText>
 
-          {hasDraftContent(review) && <Button label="Resume unsaved meal" onPress={() => goReview()} />}
+          {hasDraftContent(review) && <Button label="Resume unsaved meal" onPress={() => {
+            cancelAnalysis();
+            goReview();
+          }} />}
           <View style={styles.composer}>
             <Pressable
               accessibilityRole="button"

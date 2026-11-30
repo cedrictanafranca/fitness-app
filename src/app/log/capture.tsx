@@ -23,8 +23,13 @@ export default function CaptureScreen() {
   const camera = useRef<CameraView>(null);
   const [flash, setFlash] = useState(false);
   const [ready, setReady] = useState(false);
-  const {busy, run} = useFocusedRequest(JSON.stringify([from, mealId]));
+  const { busy, cancel, run } = useFocusedRequest(JSON.stringify([from, mealId]));
   const [error, setError] = useState<string | null>(null);
+
+  function close() {
+    cancel();
+    cancelLogFlow();
+  }
 
   function attachPhoto(photo: NonNullable<ReturnType<typeof fromCameraPicture>>) {
     if (from === 'review') {
@@ -68,7 +73,7 @@ export default function CaptureScreen() {
             <Button label="Open Settings" onPress={() => void Linking.openSettings()} />
           )}
           <Button label="Choose from library" variant="secondary" onPress={library} />
-          <Button label="Cancel" variant="secondary" onPress={cancelLogFlow} />
+          <Button label="Cancel" variant="secondary" onPress={close} />
         </View>
         {error ? <Notice tone="bad">{error}</Notice> : null}
       </View>
@@ -87,7 +92,7 @@ export default function CaptureScreen() {
       />
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close camera" onPress={cancelLogFlow} style={styles.round}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close camera" onPress={close} style={styles.round}>
           <Icon name="xmark" fallback="×" size={18} color="#fff" />
         </Pressable>
       </View>

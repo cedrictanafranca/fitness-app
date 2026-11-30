@@ -25,16 +25,17 @@ export interface AnalyzeMealRequest {
   recentPortions?: { name: string; grams: number }[];
 }
 
-function postJson(path: string, body: unknown): Promise<unknown> {
+function postJson(path: string, body: unknown, signal?: AbortSignal): Promise<unknown> {
   return apiFetchJson(path, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify(body),
+    signal,
   });
 }
 
-export async function analyzeMeal(req: AnalyzeMealRequest): Promise<AnalyzedMeal> {
-  const raw = await postJson('/api/ai/analyze-meal', req);
+export async function analyzeMeal(req: AnalyzeMealRequest, signal?: AbortSignal): Promise<AnalyzedMeal> {
+  const raw = await postJson('/api/ai/analyze-meal', req, signal);
   const parsed = analyzedMealSchema.safeParse(raw);
   if (!parsed.success) throw new Error('The server returned an unexpected meal analysis.');
   return parsed.data;

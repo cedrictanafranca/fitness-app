@@ -3,7 +3,7 @@
  * Expo Go, so it is loaded lazily and `available` is false when it can't be used.
  */
 
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { Platform } from 'react-native';
 
 type SpeechModule = typeof import('expo-speech-recognition');
@@ -25,6 +25,9 @@ function checkAvailable(): boolean {
   }
 }
 
+const subscribeToSpeechAvailability = () => () => {};
+const serverSpeechAvailability = () => false;
+
 export async function requestSpeechPermissions(): Promise<boolean> {
   if (!speech) return false;
   try {
@@ -45,7 +48,8 @@ export interface SpeechToText {
 }
 
 export function useSpeechToText(): SpeechToText {
-  const [available] = useState(checkAvailable);
+  // Browser speech support is only known after the server-rendered screen hydrates.
+  const available = useSyncExternalStore(subscribeToSpeechAvailability, checkAvailable, serverSpeechAvailability);
   const [transcript, setTranscript] = useState('');
   const [listening, setListening] = useState(false);
   const [error, setError] = useState<string | null>(null);

@@ -3,36 +3,45 @@ import { useCallback, useRef, useState } from 'react';
 
 /** Only the focused route may finish a picker, decode, or lookup. */
 export function useFocusedRequest(routeKey: string) {
-  const scope = useRef<{controller: AbortController; routeKey: string} | null>(null);
-  const pending = useRef(false);
+  const scope = useRef<{ routeKey: string; request?: AbortController } | null>(null);
   const [busy, setBusy] = useState(false);
   // The same screen instance can receive a different capture target.
   useFocusEffect(useCallback(() => {
-    const controller = new AbortController();
-    scope.current = { controller, routeKey };
-    pending.current = false;
+    const focused: NonNullable<typeof scope.current> = { routeKey };
+    scope.current = focused;
     setBusy(false);
     return () => {
-      controller.abort();
-      scope.current = null;
+      focused.request?.abort();
+      if (scope.current === focused) scope.current = null;
     };
   }, [routeKey]));
 
+  function cancel() {
+    const focused = scope.current;
+    if (focused?.routeKey !== routeKey || !focused.request) return;
+    const request = focused.request;
+    focused.request = undefined;
+    request.abort();
+    setBusy(false);
+  }
+
   async function run(action: (signal: AbortSignal) => Promise<void>, onError: (error: unknown) => void) {
-    const signal = scope.current?.routeKey === routeKey ? scope.current.controller.signal : undefined;
-    if (!signal || pending.current) return;
-    pending.current = true;
+    const focused = scope.current;
+    if (focused?.routeKey !== routeKey || focused.request) return;
+    const request = new AbortController();
+    const { signal } = request;
+    focused.request = request;
     setBusy(true);
     try {
       await action(signal);
     } catch (error) {
       if (!signal.aborted) onError(error);
     } finally {
-      if (!signal.aborted) {
-        pending.current = false;
+      if (scope.current === focused && focused.request === request) {
+        focused.request = undefined;
         setBusy(false);
       }
     }
   }
-  return { busy, run };
+  return { busy, cancel, run };
 }

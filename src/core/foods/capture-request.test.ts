@@ -66,9 +66,11 @@ it('ignores a late result and its cleanup after leaving and refocusing capture',
 // Exercise the file input handlers without mounting a camera or accessing a diary.
 function openCapture() {
   const uploads: ((event: {target: {files: Blob[]}}) => void)[] = [];
+  let close: (() => void) | undefined;
   function findInputs(node: ReactNode) {
-    if (!isValidElement<{type?: string; children?: ReactNode; onChange?: typeof uploads[number]}>(node)) return;
+    if (!isValidElement<{type?: string; children?: ReactNode; onChange?: typeof uploads[number]; onClick?: () => void}>(node)) return;
     if (node.type === 'input' && node.props.type === 'file' && node.props.onChange) uploads.push(node.props.onChange);
+    if (node.type === 'button' && node.props.children === 'Close') close = node.props.onClick;
     Children.forEach(node.props.children, findInputs);
   }
   function Probe() {
@@ -77,8 +79,21 @@ function openCapture() {
   }
   renderToStaticMarkup(createElement(Probe));
   const blur = navigation.focus!();
-  return {blur, upload: (index: number) => uploads[index]({target:{files:[new Blob()]}})};
+  return {blur, close: () => close?.(), upload: (index: number) => uploads[index]({target:{files:[new Blob()]}})};
 }
+
+it('cancels a pending decode immediately when Close is pressed', async () => {
+  const photo = Promise.withResolvers<object>();
+  capture.readPhoto.mockReturnValue(photo.promise);
+  const camera = openCapture();
+  camera.upload(0);
+  camera.close();
+  expect(capture.replace).toHaveBeenCalledExactlyOnceWith('/log');
+  photo.resolve({uri:'fixture'});
+  await photo.promise;
+  expect(capture.updateComposer).not.toHaveBeenCalled();
+  expect(capture.replace).toHaveBeenCalledTimes(1);
+});
 
 it('leaves a resumed draft and composer alone when Back interrupts capture', async () => {
   const result = Promise.withResolvers<object>();

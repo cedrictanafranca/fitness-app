@@ -17,7 +17,7 @@ export default function Capture() {
   const review = from === 'review';
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
-  const { busy, run: runFocused } = useFocusedRequest(JSON.stringify([from, mealId]));
+  const { busy, cancel, run: runFocused } = useFocusedRequest(JSON.stringify([from, mealId]));
 
   function run(action: (signal: AbortSignal) => Promise<void>) {
     setMessage('');
@@ -81,7 +81,7 @@ export default function Capture() {
 
   return (
     <main className="fuel-form">
-      <button disabled={busy} onClick={() => close()}>Close</button>
+      <button onClick={() => { cancel(); close(); }}>Close</button>
       <h1>{review ? 'Meal photo' : 'Scan food'}</h1>
       <fieldset disabled={busy}>
         <label>Photograph your meal

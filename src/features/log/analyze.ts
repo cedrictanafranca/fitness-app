@@ -11,7 +11,7 @@ import { emptyDraft } from './draft-store';
 import { resolveAnalyzedMeal } from './resolve';
 
 /** Run the AI on the composer inputs and resolve the result into a review draft. */
-export async function analyzeComposer(c: Composer): Promise<LogDraft> {
+export async function analyzeComposer(c: Composer, signal?: AbortSignal): Promise<LogDraft> {
   const now = new Date();
   const text = c.text.trim();
   const statedTotalGrams = parseGrams(c.gramsText);
@@ -20,6 +20,7 @@ export async function analyzeComposer(c: Composer): Promise<LogDraft> {
     calibrationsRepo.list(),
     mealsRepo.listRecent(60),
   ]);
+  if (signal?.aborted) throw new Error('Meal analysis cancelled.');
   const recentItems = recentMeals.flatMap((m) => m.items);
   const usual = typicalPortions(recentMeals);
 
@@ -32,7 +33,8 @@ export async function analyzeComposer(c: Composer): Promise<LogDraft> {
     calibrations: calibrations.map((x) => ({ name: x.name, foodName: x.foodName, grams: x.grams })),
     localHour: now.getHours(),
     recentPortions: usual.map((u) => ({ name: u.name, grams: u.grams })),
-  });
+  }, signal);
+  if (signal?.aborted) throw new Error('Meal analysis cancelled.');
 
   if (analyzed.items.length === 0) {
     throw new Error(
