@@ -22,6 +22,13 @@ export const macrosSchema = z.object({
   fat: z.number(),
 });
 
+export const nonnegativeMacrosSchema = z.object({
+  calories: z.number().nonnegative(),
+  protein: z.number().nonnegative(),
+  carbs: z.number().nonnegative(),
+  fat: z.number().nonnegative(),
+});
+
 export const apiErrorSchema = z.object({ error: z.string() });
 
 // ---------- POST /api/ai/analyze-meal ----------
@@ -107,7 +114,7 @@ export const servingSizeSchema = z.object({ label: z.string(), grams: z.number()
 export const foodCandidateSchema = z.object({
   name: z.string(),
   brand: z.string().optional(),
-  per100g: macrosSchema,
+  per100g: nonnegativeMacrosSchema,
   source: z.enum(['usda', 'openfoodfacts']),
   sourceRef: z.string(),
   servings: z.array(servingSizeSchema),

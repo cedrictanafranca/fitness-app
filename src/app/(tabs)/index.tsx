@@ -1,3 +1,4 @@
+import { DailyTools } from "@/features/web/daily-tools";
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -7,7 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { Button, EstimateBadge } from '@/components/ui';
 import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { toDateKey } from '@/core/nutrition/engine';
+import { useToday } from '@/features/home/use-today';
 import { CalorieHero, DayHeader, MacroRow, MealList, useDailySummary } from '@/features/home';
 import { QuickActions } from '@/features/home/quick-actions';
 import { useLoggingStreak } from '@/features/home/use-logging-streak';
@@ -16,10 +17,11 @@ import { useLoggingStreak } from '@/features/home/use-logging-streak';
 const ASSISTANT_HREF = '/assistant' as unknown as Href;
 
 export default function HomeScreen() {
-  const today = toDateKey(new Date());
-  const [date, setDate] = useState(today);
-  const { meals, totals, loading, error, refresh } = useDailySummary(date);
-  const streak = useLoggingStreak();
+  const today = useToday();
+  const [history, setHistory] = useState<string|null>(null);
+  const date = history ?? today;
+  const { meals, profile, totals, loading, error, refresh } = useDailySummary(date);
+  const streak = useLoggingStreak(today);
 
   return (
     <ThemedView style={styles.root}>
@@ -32,7 +34,7 @@ export default function HomeScreen() {
             <DayHeader
               date={date}
               today={today}
-              onChange={setDate}
+              onChange={day=>setHistory(day===today ? null : day)}
               onAssistant={() => router.push(ASSISTANT_HREF)}
               streak={streak}
             />
@@ -55,17 +57,19 @@ export default function HomeScreen() {
               <>
                 <CalorieHero totals={totals} />
                 <MacroRow totals={totals} />
+                <DailyTools key={date} date={date} needsSetup={!profile.updatedAt} />
                 {totals.hasEstimates && (
                   <View style={styles.estimateRow}>
                     <EstimateBadge status="estimated" label="Some entries are estimates" />
                   </View>
                 )}
-                <MealList meals={meals} />
+                {date !== today && <ThemedText>New meals and exercise log to today. Water logs to {date}.</ThemedText>}
+                <MealList historical={date !== today} meals={meals} />
               </>
             )}
           </View>
         </ScrollView>
-        <QuickActions />
+        <QuickActions historical={date !== today} />
       </SafeAreaView>
     </ThemedView>
   );

@@ -1,3 +1,4 @@
+import { useFocusedRequest } from '@/features/log/use-focused-request';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -10,24 +11,13 @@ import { ThemedView } from '@/components/themed-view';
 import { Radius, Spacing } from '@/constants/theme';
 import { toDateKey } from '@/core/nutrition/engine';
 import { mealsRepo } from '@/data/repos';
-import { resetComposer, useComposer } from '@/features/log/composer-store';
+import { resetComposer } from '@/features/log/composer-store';
 import { ItemRow } from '@/features/log/components/ItemRow';
 import { MealTypeChips } from '@/features/log/components/MealTypeChips';
 import { Sheet, SheetRow } from '@/features/log/components/Sheet';
 import { Button, Icon, Notice, SectionLabel, TextField } from '@/features/log/components/ui';
 import {
-  applyPlateSplit,
-  defaultMealName,
-  draftTotals,
-  itemsMissingGrams,
-  loadMealIntoDraft,
-  removeDraftItem,
-  resetDraft,
-  scaleDraftItemGrams,
-  setDraftItemEstimate,
-  setDraftItemGrams,
-  updateDraft,
-  useDraft,
+  defaultMealName, draftTotals, itemsMissingGrams, draftFor,
 } from '@/features/log/draft-store';
 import { errorMessage, round1 } from '@/features/log/format';
 import { cancelLogFlow, finishLogFlow, goCapture, goSearch } from '@/features/log/nav';
@@ -35,16 +25,22 @@ import { useTheme } from '@/hooks/use-theme';
 import { persistPhoto, pickFromLibrary, resolvePhotoUri } from '@/services/camera';
 
 export default function ReviewScreen() {
-  const { mealId } = useLocalSearchParams<{ mealId?: string }>();
+  const { mealId, resumePhoto } = useLocalSearchParams<{ mealId?: string; resumePhoto?: string }>();
+  return <MealReview key={JSON.stringify([mealId, resumePhoto])} mealId={mealId} resumePhoto={resumePhoto} />;
+}
+
+function MealReview({mealId, resumePhoto}: {mealId?: string; resumePhoto?: string}) {
+  const {run: pickPhoto} = useFocusedRequest(mealId ?? 'create');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const {useDraft, getDraft, resetDraft, updateDraft, applyPlateSplit, loadMealIntoDraft, removeDraftItem,
+    scaleDraftItemGrams, setDraftItemEstimate, setDraftItemGrams} = draftFor(mealId);
   const draft = useDraft();
-  const composer = useComposer();
   const editing = !!mealId;
   const [photoSheet, setPhotoSheet] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
-  const [loading, setLoading] = useState(editing);
+  const [loading, setLoading] = useState(() => editing && !(resumePhoto === '1' && getDraft().mealId === mealId));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -52,7 +48,7 @@ export default function ReviewScreen() {
 
   // EDIT mode: load the meal into the draft once.
   useEffect(() => {
-    if (!mealId) return;
+    if (!mealId || !loading) return;
     let cancelled = false;
     mealsRepo
       .get(mealId)
@@ -70,20 +66,20 @@ export default function ReviewScreen() {
     return () => {
       cancelled = true;
     };
-  }, [mealId]);
+  }, [mealId, loading, loadMealIntoDraft]);
 
   const totals = draftTotals(draft.items);
   const missing = itemsMissingGrams(draft.items);
   const placeholderName = defaultMealName(draft.items) || 'Meal';
-  const canSave = draft.items.length > 0 && missing.length === 0 && !saving && !loading;
+  const canSave = draft.items.length > 0 && missing.length === 0 && !saving && !loading && !loadError && draft.mealId === mealId;
 
   const plateSum = draft.items.reduce((s, i) => s + (i.grams ?? 0), 0);
   const showPlate = draft.statedTotalGrams != null && draft.items.length > 1;
 
-  const onGrams = useCallback((id: string, g: number | undefined) => setDraftItemGrams(id, g), []);
-  const onScale = useCallback((id: string, factor: number) => scaleDraftItemGrams(id, factor), []);
-  const onUseEstimate = useCallback((id: string, g: number, basis: string) => setDraftItemEstimate(id, g, basis), []);
-  const onRemove = useCallback((id: string) => removeDraftItem(id), []);
+  const onGrams = useCallback((id: string, g: number | undefined) => setDraftItemGrams(id, g), [setDraftItemGrams]);
+  const onScale = useCallback((id: string, factor: number) => scaleDraftItemGrams(id, factor), [scaleDraftItemGrams]);
+  const onUseEstimate = useCallback((id: string, g: number, basis: string) => setDraftItemEstimate(id, g, basis), [setDraftItemEstimate]);
+  const onRemove = useCallback((id: string) => removeDraftItem(id), [removeDraftItem]);
   const plateMismatch = showPlate && Math.abs(plateSum - draft.statedTotalGrams!) > 0.5;
 
   const save = async () => {
@@ -92,16 +88,16 @@ export default function ReviewScreen() {
     setSaving(true);
     setSaveError(null);
     try {
-      const chosen = draft.photoUri ?? composer.photo?.uri;
+      const chosen = draft.photoUri;
       const photoUri = chosen ? await persistPhoto(chosen).catch(() => chosen) : undefined;
       const name = draft.name.trim() || placeholderName;
-      if (draft.mealId) {
-        await mealsRepo.update(draft.mealId, {
+      if (mealId) {
+        await mealsRepo.update(mealId, {
           name,
           mealType: draft.mealType,
           photoUri,
           inputText: draft.inputText,
-          items: draft.items.map((i) => ({ ...i, mealId: draft.mealId! })),
+          items: draft.items.map((i) => ({ ...i, mealId: mealId })),
         });
       } else {
         const now = new Date();
@@ -116,7 +112,7 @@ export default function ReviewScreen() {
         });
       }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
-      resetComposer();
+      if (!editing) resetComposer();
       resetDraft();
       finishLogFlow();
     } catch (e) {
@@ -126,20 +122,17 @@ export default function ReviewScreen() {
     }
   };
 
-  const addItem = () => goSearch('review');
+  const addItem = () => goSearch('review', mealId);
 
-  // A photo taken from this screen lands in the composer; prefer the draft's own photo.
-  const photo = resolvePhotoUri(draft.photoUri ?? composer.photo?.uri);
+  const photo = resolvePhotoUri(draft.photoUri);
 
   const choosePhoto = async () => {
     setPhotoSheet(false);
     setPhotoError(null);
-    try {
+    await pickPhoto(async signal => {
       const picked = await pickFromLibrary();
-      if (picked) updateDraft({ photoUri: picked.uri });
-    } catch (e) {
-      setPhotoError(errorMessage(e, 'Could not load that photo.'));
-    }
+      if (picked && !signal.aborted && getDraft().mealId === mealId) updateDraft({ photoUri: picked.uri });
+    }, e => setPhotoError(errorMessage(e, 'Could not load that photo.')));
   };
 
   return (
@@ -148,7 +141,7 @@ export default function ReviewScreen() {
         options={{
           title: editing ? 'Edit meal' : 'Review meal',
           headerLeft: () => (
-            <Pressable accessibilityRole="button" onPress={cancelLogFlow} hitSlop={8}>
+            <Pressable accessibilityRole="button" onPress={() => { resetDraft(); cancelLogFlow(); }} hitSlop={8}>
               <ThemedText type="default" style={{ color: theme.text }}>
                 Cancel
               </ThemedText>
@@ -280,7 +273,7 @@ export default function ReviewScreen() {
           title="Take photo"
           onPress={() => {
             setPhotoSheet(false);
-            goCapture();
+            goCapture('review', mealId);
           }}
         />
         <SheetRow title="Choose from library" onPress={choosePhoto} />

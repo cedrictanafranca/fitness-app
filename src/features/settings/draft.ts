@@ -113,7 +113,13 @@ export function validateDraft(d: SettingsDraft): DraftErrors {
   }
   if (!isPositive(d.weight)) errors.weight = POSITIVE_MESSAGE;
   if (!isBlank(d.age) && !isPositiveInteger(d.age)) errors.age = 'Enter a whole number, e.g. 30';
-  if (!isPositive(d.calorieTarget)) errors.calorieTarget = POSITIVE_MESSAGE;
+  if ((parseNumber(d.calorieTarget) ?? 0) < 1) errors.calorieTarget = 'Enter at least 1 kcal';
+  const weightKg = weightKgOf(d);
+  if (!errors.weight && (!Number.isFinite(weightKg) || weightKg <= 0)) errors.weight = 'Enter a weight that can be saved in kilograms';
+  const heightCm = heightCmOf(d);
+  if (!errors.heightCm && !errors.heightFt && !errors.heightIn && (!Number.isFinite(heightCm) || heightCm <= 0)) {
+    errors[d.units === 'metric' ? 'heightCm' : 'heightFt'] = 'Enter a height that can be saved in centimetres';
+  }
   if (!isPositive(d.proteinTarget)) errors.proteinTarget = POSITIVE_MESSAGE;
   if (!isBlank(d.carbTarget) && !isPositive(d.carbTarget)) errors.carbTarget = POSITIVE_MESSAGE;
   if (!isBlank(d.fatTarget) && !isPositive(d.fatTarget)) errors.fatTarget = POSITIVE_MESSAGE;

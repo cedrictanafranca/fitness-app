@@ -11,7 +11,7 @@ import { foodsRepo, mealsRepo, recipesRepo } from '@/data/repos';
 import { QuantitySheet } from '@/features/log/components/QuantitySheet';
 import { Button, Chip, Icon, Notice, TextField } from '@/features/log/components/ui';
 import { createdFoodStore } from '@/features/log/created-food-store';
-import { addDraftItem, getDraft } from '@/features/log/draft-store';
+import { draftFor } from '@/features/log/draft-store';
 import { SOURCE_LABELS, errorMessage, macroLine } from '@/features/log/format';
 import { cancelLogFlow, goAddFood, replaceWithReview } from '@/features/log/nav';
 import {
@@ -40,7 +40,8 @@ const FILTERS: { value: Filter; label: string; sections: string[] }[] = [
 ];
 
 export default function SearchScreen() {
-  const { from } = useLocalSearchParams<{ from?: string }>();
+  const { from, mealId } = useLocalSearchParams<{ from?: string; mealId?: string }>();
+  const { addDraftItem, getDraft } = draftFor(mealId);
   const theme = useTheme();
   const insets = useSafeAreaInsets();
   const fromReview = from === 'review';

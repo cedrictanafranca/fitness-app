@@ -1,6 +1,7 @@
 import { Stack, useRouter } from 'expo-router';
 import { useState } from 'react';
-import { Alert, View } from 'react-native';
+import { Alert } from '@/services/alert';
+import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { calibrationAverage } from '@/core/nutrition/engine';

@@ -7,3 +7,14 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+.fuel-form { box-sizing:border-box; width:100%; max-width:36rem; margin:0 auto; padding:24px; overflow:auto; background:#fff; color:#17251c; font:16px/1.45 system-ui,sans-serif; }
+.fuel-form fieldset { border:0; margin:0; padding:0; }
+.fuel-form label { display:grid; gap:6px; margin-bottom:16px; font-weight:600; }
+.fuel-form input,.fuel-form select,.fuel-form button { box-sizing:border-box; width:100%; min-height:44px; border:1px solid #c9d3cb; padding:10px; border-radius:10px; font:inherit; }
+.fuel-form button { background:#193a2c; color:white; cursor:pointer; }
+
+@media (prefers-color-scheme: dark) {
+  .fuel-form { color-scheme:dark; background:#14231e; color:#f3faf5; }
+  .fuel-form input,.fuel-form select { background:#21342b; color:#f3faf5; border-color:#789183; }
+  .fuel-form button { background:#285840; border-color:#789183; }
+}

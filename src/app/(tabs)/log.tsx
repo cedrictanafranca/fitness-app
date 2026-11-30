@@ -1,3 +1,4 @@
+import { useFocusedRequest } from '@/features/log/use-focused-request';
 import { Image } from 'expo-image';
 import { router, type Href } from 'expo-router';
 import { useEffect, useRef, useState } from 'react';
@@ -13,7 +14,7 @@ import { Sheet, SheetRow } from '@/features/log/components/Sheet';
 import { Button, Icon, Notice, SectionLabel, TextField } from '@/features/log/components/ui';
 import { analyzeComposer } from '@/features/log/analyze';
 import { parseGrams, updateComposer, useComposer } from '@/features/log/composer-store';
-import { resetDraft, startDraftFromMeal } from '@/features/log/draft-store';
+import { draftFor, hasDraftContent, resetDraft, startDraftFromMeal } from '@/features/log/draft-store';
 import { errorMessage } from '@/features/log/format';
 import { goCapture, goReview, goSearch } from '@/features/log/nav';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,15 +27,16 @@ const ASSISTANT_HREF = '/assistant' as unknown as Href;
 export default function LogScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const { run: pickPhoto } = useFocusedRequest('log');
+  const { busy, cancel: cancelAnalysis, run: runAnalysis } = useFocusedRequest('log-analysis');
+  const review = draftFor().useDraft();
   const c = useComposer();
   const speech = useSpeechToText();
 
   const [photoSheet, setPhotoSheet] = useState(false);
   const [recentSheet, setRecentSheet] = useState(false);
-  const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [photoError, setPhotoError] = useState<string | null>(null);
-  const busyRef = useRef(false);
   const baseText = useRef('');
 
   // Stream the live transcript into the text field while listening.
@@ -56,35 +58,29 @@ export default function LogScreen() {
 
   const canAnalyze = (!!c.photo || c.text.trim().length > 0) && !busy;
 
-  const analyze = async () => {
-    if (busyRef.current) return;
-    busyRef.current = true;
+  const analyze = () => runAnalysis(async signal => {
     if (speech.listening) speech.stop();
-    setBusy(true);
     setError(null);
-    try {
-      const draft = await analyzeComposer(c);
-      resetDraft(draft);
-      goReview();
-    } catch (e) {
-      setError(errorMessage(e, 'Analysis failed.'));
-    } finally {
-      busyRef.current = false;
-      setBusy(false);
-    }
-  };
+    const draft = await analyzeComposer(c, signal);
+    if (signal.aborted) return;
+    resetDraft(draft);
+    goReview();
+  }, e => setError(errorMessage(e, 'Analysis failed.')));
 
   const addManually = () => {
+    cancelAnalysis();
     resetDraft({ mealType: c.mealType, photoUri: c.photo?.uri, inputText: c.text.trim() || undefined });
     goSearch('start');
   };
 
   const searchFood = () => {
+    cancelAnalysis();
     resetDraft({ mealType: c.mealType });
     goSearch('start');
   };
 
   const repeatMeal = (meal: Meal) => {
+    cancelAnalysis();
     setRecentSheet(false);
     startDraftFromMeal(meal, c.mealType);
     goReview();
@@ -93,12 +89,10 @@ export default function LogScreen() {
   const choosePhoto = async () => {
     setPhotoSheet(false);
     setPhotoError(null);
-    try {
+    await pickPhoto(async signal => {
       const photo = await pickFromLibrary();
-      if (photo) updateComposer({ photo });
-    } catch (e) {
-      setPhotoError(errorMessage(e, 'Could not load that photo.'));
-    }
+      if (photo && !signal.aborted) updateComposer({ photo });
+    }, e => setPhotoError(errorMessage(e, 'Could not load that photo.')));
   };
 
   const takePhoto = () => {
@@ -120,6 +114,10 @@ export default function LogScreen() {
           ]}>
           <ThemedText type="subtitle">Log a meal</ThemedText>
 
+          {hasDraftContent(review) && <Button label="Resume unsaved meal" onPress={() => {
+            cancelAnalysis();
+            goReview();
+          }} />}
           <View style={styles.composer}>
             <Pressable
               accessibilityRole="button"

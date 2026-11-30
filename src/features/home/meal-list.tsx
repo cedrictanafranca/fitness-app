@@ -1,7 +1,8 @@
 import { Link, router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '@/services/alert';
+import { Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, EmptyState, EstimateBadge, SectionHeader } from '@/components/ui';
@@ -16,7 +17,7 @@ import { MEAL_TYPES, formatNumber, itemAmount, mealHasEstimates, mealTitle } fro
 /** The Log tab; cast because typed-route definitions regenerate when the dev server runs. */
 const LOG_HREF = '/log' as unknown as Href;
 
-export function MealList({ meals }: { meals: Meal[] }) {
+export function MealList({ meals, historical }: { meals: Meal[]; historical:boolean }) {
   return (
     <View style={styles.list}>
       <SectionHeader title="Meals" />
@@ -24,19 +25,19 @@ export function MealList({ meals }: { meals: Meal[] }) {
         <Card>
           <EmptyState title="Nothing logged yet" message="Snap a photo, type it or say it, and it shows up here.">
             <Link href={LOG_HREF} asChild>
-              <Button label="Log your first meal" small />
+              <Button label={historical ? 'Log a meal for today' : 'Log your first meal'} small />
             </Link>
           </EmptyState>
         </Card>
       )}
       {MEAL_TYPES.map(({ type, label }) => (
-        <MealGroup key={type} label={label} meals={meals.filter((m) => m.mealType === type)} />
+        <MealGroup historical={historical} key={type} label={label} meals={meals.filter((m) => m.mealType === type)} />
       ))}
     </View>
   );
 }
 
-function MealGroup({ label, meals }: { label: string; meals: Meal[] }) {
+function MealGroup({ label, meals, historical }: { label: string; meals: Meal[]; historical:boolean }) {
   const theme = useTheme();
   const calories = meals.reduce((s, m) => s + mealTotals(m).calories, 0);
 
@@ -58,7 +59,7 @@ function MealGroup({ label, meals }: { label: string; meals: Meal[] }) {
             accessibilityRole="button"
             accessibilityLabel={`Log ${label.toLowerCase()}`}
             style={({ pressed }) => [styles.logButton, { backgroundColor: theme.backgroundSelected }, pressed && styles.pressed]}>
-            <ThemedText type="smallBold">Log</ThemedText>
+            <ThemedText type="smallBold">{historical ? 'Log today' : 'Log'}</ThemedText>
           </Pressable>
         </Link>
       </View>
@@ -141,10 +142,6 @@ function confirmDelete(meal: Meal) {
     mealsRepo.remove(meal.id).catch(() => Alert.alert('Could not delete', 'Please try again.'));
   };
   const title = `Delete "${mealTitle(meal)}"?`;
-  if (Platform.OS === 'web') {
-    if (window.confirm(title)) remove();
-    return;
-  }
   Alert.alert(title, 'This removes the meal from your log.', [
     { text: 'Cancel', style: 'cancel' },
     { text: 'Delete', style: 'destructive', onPress: remove },

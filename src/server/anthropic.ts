@@ -19,7 +19,7 @@ export function getAnthropic(): Anthropic {
   if (!apiKey) {
     throw new ApiError(
       500,
-      'ANTHROPIC_API_KEY is not set. Add it to .env (see .env.example) and restart the dev server.',
+      'AI is unavailable until the server owner configures the provider.',
     );
   }
   cached ??= new Anthropic({ apiKey, maxRetries: 1, timeout: 60_000 });

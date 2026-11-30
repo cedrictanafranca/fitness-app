@@ -1,0 +1,1 @@
+{"buildCommand":"npm run build:web","outputDirectory":"dist/client","functions":{"api/fuel.js":{"includeFiles":"dist/server/**"}},"routes":[{"handle":"filesystem"},{"src":"/(.*)","dest":"/api/fuel"}]}

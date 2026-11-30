@@ -17,7 +17,7 @@ import type {
   WeightRecord,
 } from '@/core/types';
 
-import { resetDatabase } from './db';
+import { resetDatabase, saveDailyWeight } from './db';
 import { docTable } from './doc-table';
 import { notify } from './events';
 import { newId, nowIso } from './ids';
@@ -229,9 +229,8 @@ export const weightRepo = {
   },
 
   /** One record per day; logging again on the same date replaces it. */
-  async logForDate(date: DateKey, weightKg: number, note?: string): Promise<WeightRecord> {
-    const existing = await weightTable.query('date = ?', [date]);
-    return weightTable.upsert({ id: existing[0]?.id ?? newId(), date, weightKg, note });
+  logForDate(date: DateKey, weightKg: number, note?: string): Promise<WeightRecord> {
+    return saveDailyWeight({ id: newId(), date, weightKg, note });
   },
 };
 

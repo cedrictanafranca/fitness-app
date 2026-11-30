@@ -20,10 +20,10 @@ const href = (h: unknown) => h as unknown as Href;
 
 export const goReview = (mealId?: string) =>
   router.push(href(mealId ? { pathname: '/log/review', params: { mealId } } : '/log/review'));
-export const goCapture = () => router.push(href('/log/capture'));
+export const goCapture = (from: 'start' | 'review' = 'start', mealId?: string) => router.push(href({ pathname: '/log/capture', params: { from, mealId } }));
 export const goAddFood = () => router.push(href('/log/add-food'));
 /** from='start': first screen of the flow (adding goes to review). from='review': pushed on top of review. */
-export const goSearch = (from: 'start' | 'review') =>
-  router.push(href({ pathname: '/log/search', params: { from } }));
+export const goSearch = (from: 'start' | 'review', mealId?: string) =>
+  router.push(href({ pathname: '/log/search', params: { from, mealId } }));
 /** Replace the current screen with review (used after the first item is added from search). */
 export const replaceWithReview = () => router.replace(href('/log/review'));

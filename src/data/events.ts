@@ -11,7 +11,8 @@ export type Table =
   | 'meals'
   | 'calibrations'
   | 'weight_records'
-  | 'activity_records';
+  | 'activity_records'
+  | 'water';
 
 type Listener = (table: Table) => void;
 

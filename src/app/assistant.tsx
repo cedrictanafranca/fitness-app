@@ -67,7 +67,7 @@ export default function AssistantScreen() {
             {chat.mode === 'mock' ? (
               <View style={[styles.banner, { backgroundColor: theme.backgroundElement }]}>
                 <ThemedText type="small" themeColor="textSecondary">
-                  Offline mode: no ANTHROPIC_API_KEY on the server, so a rule-based assistant is answering.
+                  The server is using the rule-based assistant.
                 </ThemedText>
               </View>
             ) : null}

@@ -1,9 +1,10 @@
+import { normalizeBarcode } from '../core/foods/barcode';
 /**
  * Pure normalizers + ranking for food-database responses (USDA FoodData Central, Open Food Facts).
  * No I/O here so they are unit-testable (see src/core/foods/normalize.test.ts).
  */
 
-import type { RemoteFoodCandidate } from './schemas';
+import { nonnegativeMacrosSchema, type RemoteFoodCandidate } from './schemas';
 
 export interface NormalizedFood {
   candidate: RemoteFoodCandidate;
@@ -12,6 +13,14 @@ export interface NormalizedFood {
 }
 
 const round1 = (n: number) => Math.round(n * 10) / 10;
+
+function normalizeMacros(calories: number, protein: number, carbs: number, fat: number) {
+  if ([calories, protein, carbs, fat].some(value => value < 0)) return null;
+  const rounded = nonnegativeMacrosSchema.safeParse({
+    calories: round1(calories), protein: round1(protein), carbs: round1(carbs), fat: round1(fat),
+  });
+  return rounded.success ? rounded.data : null;
+}
 
 function num(v: unknown): number | null {
   if (typeof v === 'number' && Number.isFinite(v)) return v;
@@ -123,6 +132,8 @@ export function normalizeUsdaFood(food: UsdaFood): NormalizedFood | null {
   const protein = findNutrient(nutrients, [1003], /^protein/i, /^g$/i) ?? 0;
   const carbs = findNutrient(nutrients, [1005], /^carbohydrate, by difference/i, /^g$/i) ?? 0;
   const fat = findNutrient(nutrients, [1004], /^total lipid/i, /^g$/i) ?? 0;
+  const per100g = normalizeMacros(calories, protein, carbs, fat);
+  if (!per100g) return null;
 
   const dataType = food.dataType ?? '';
   const tier: 0 | 1 = dataType === 'Foundation' || dataType === 'SR Legacy' ? 0 : 1;
@@ -133,7 +144,7 @@ export function normalizeUsdaFood(food: UsdaFood): NormalizedFood | null {
     candidate: {
       name: tidyName(name),
       ...(brand ? { brand: tidyName(brand) } : {}),
-      per100g: { calories: round1(calories), protein: round1(protein), carbs: round1(carbs), fat: round1(fat) },
+      per100g,
       source: 'usda',
       sourceRef: `usda:${fdcId}`,
       servings: usdaServings(food),
@@ -167,6 +178,9 @@ export function normalizeOffProduct(p: OffProduct): NormalizedFood | null {
   const fromKj = kj !== null ? kj / 4.184 : null;
   const calories = plausible(kcal) ? kcal : plausible(fromKj) ? fromKj : null;
   if (calories === null) return null;
+  const per100g = normalizeMacros(calories, num(n['proteins_100g']) ?? 0,
+    num(n['carbohydrates_100g']) ?? 0, num(n['fat_100g']) ?? 0);
+  if (!per100g) return null;
 
   const servings: { label: string; grams: number }[] = [];
   const sq = num(p.serving_quantity);
@@ -183,14 +197,9 @@ export function normalizeOffProduct(p: OffProduct): NormalizedFood | null {
     candidate: {
       name: tidyName(name),
       ...(brand ? { brand } : {}),
-      per100g: {
-        calories: round1(calories),
-        protein: round1(num(n['proteins_100g']) ?? 0),
-        carbs: round1(num(n['carbohydrates_100g']) ?? 0),
-        fat: round1(num(n['fat_100g']) ?? 0),
-      },
+      per100g,
       source: 'openfoodfacts',
-      sourceRef: `off:${code}`,
+      sourceRef: `off:${normalizeBarcode(code)}`,
       servings,
     },
   };

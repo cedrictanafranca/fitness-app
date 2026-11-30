@@ -48,7 +48,7 @@ const ACTIONS: QuickAction[] = [
 ];
 
 /** Floating "+" that opens the logging shortcuts (scan, describe, search, saved, exercise, assistant). */
-export function QuickActions() {
+export function QuickActions({historical}:{historical:boolean}) {
   const theme = useTheme();
   const [open, setOpen] = useState(false);
 
@@ -68,7 +68,7 @@ export function QuickActions() {
         <ThemedText style={[styles.plus, { color: theme.onPrimary }]}>+</ThemedText>
       </Pressable>
 
-      <Sheet visible={open} onClose={() => setOpen(false)} title="Log">
+      <Sheet visible={open} onClose={() => setOpen(false)} title={historical ? "Log for today" : "Log"}>
         <View style={styles.grid}>
           {ACTIONS.map((a) => (
             <Pressable

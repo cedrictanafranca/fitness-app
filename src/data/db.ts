@@ -5,6 +5,7 @@
 
 import * as SQLite from 'expo-sqlite';
 
+import type { WeightRecord } from '../core/types';
 import { notify, type Table } from './events';
 
 const DB_NAME = 'fitness.db';
@@ -79,4 +80,22 @@ export async function resetDatabase(): Promise<void> {
     DELETE FROM profile;
   `);
   for (const t of ALL_TABLES) notify(t);
+}
+
+export async function listMealDates() {
+  const db = await getDb();
+  return (await db.getAllAsync<{date:string}>('SELECT DISTINCT date FROM meals')).map(row=>row.date);
+}
+
+export async function saveDailyWeight(record: WeightRecord): Promise<WeightRecord> {
+  const db = await getDb();
+  const saved = await db.getFirstAsync<{ id: string }>(
+    `INSERT INTO weight_records (id, date, json) VALUES (?, ?, ?)
+     ON CONFLICT(date) DO UPDATE SET json = json_set(excluded.json, '$.id', weight_records.id)
+     RETURNING id`,
+    record.id, record.date, JSON.stringify(record),
+  );
+  if (!saved) throw new Error('Could not save this weight.');
+  notify('weight_records');
+  return { ...record, id: saved.id };
 }

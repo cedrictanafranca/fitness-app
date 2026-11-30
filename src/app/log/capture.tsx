@@ -1,6 +1,6 @@
 import { CameraView, useCameraPermissions } from 'expo-camera';
 import * as Haptics from 'expo-haptics';
-import { router } from 'expo-router';
+import { router, useLocalSearchParams } from 'expo-router';
 import { useRef, useState } from 'react';
 import { Linking, Pressable, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,49 +11,51 @@ import { cancelLogFlow } from '@/features/log/nav';
 import { errorMessage } from '@/features/log/format';
 import { CAMERA_PICTURE_OPTIONS, fromCameraPicture, pickFromLibrary } from '@/services/camera';
 
+import { useFocusedRequest } from '@/features/log/use-focused-request';
+import { draftFor } from '@/features/log/draft-store';
+
 const CORNER = 36;
 
 export default function CaptureScreen() {
+  const {from, mealId} = useLocalSearchParams<{from?:string;mealId?:string}>();
   const insets = useSafeAreaInsets();
   const [permission, requestPermission] = useCameraPermissions();
   const camera = useRef<CameraView>(null);
   const [flash, setFlash] = useState(false);
   const [ready, setReady] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const { busy, cancel, run } = useFocusedRequest(JSON.stringify([from, mealId]));
   const [error, setError] = useState<string | null>(null);
 
-  const done = () => router.back();
+  function close() {
+    cancel();
+    cancelLogFlow();
+  }
 
-  const shoot = async () => {
-    if (busy || !camera.current) return;
-    setBusy(true);
-    setError(null);
-    try {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const pic = await camera.current.takePictureAsync(CAMERA_PICTURE_OPTIONS);
-      const photo = fromCameraPicture(pic);
-      if (!photo) throw new Error('The photo could not be read. Please try again.');
-      updateComposer({ photo });
-      done();
-    } catch (e) {
-      setError(errorMessage(e, 'Could not take the photo. You can pick one from your library instead.'));
-      setBusy(false);
-    }
-  };
+  function attachPhoto(photo: NonNullable<ReturnType<typeof fromCameraPicture>>) {
+    if (from === 'review') {
+      const store = draftFor(mealId);
+      if (store.getDraft().mealId !== mealId) throw new Error('Reopen the meal before changing its photo.');
+      store.updateDraft({ photoUri: photo.uri });
+    } else updateComposer({ photo });
+    router.back();
+  }
 
-  const library = async () => {
-    if (busy) return;
+  const shoot = () => run(async signal => {
+    if (!camera.current) return;
     setError(null);
-    try {
-      const photo = await pickFromLibrary();
-      if (photo) {
-        updateComposer({ photo });
-        done();
-      }
-    } catch (e) {
-      setError(errorMessage(e, 'Could not load that photo.'));
-    }
-  };
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const pic = await camera.current.takePictureAsync(CAMERA_PICTURE_OPTIONS);
+    if (signal.aborted) return;
+    const photo = fromCameraPicture(pic);
+    if (!photo) throw new Error('The photo could not be read. Please try again.');
+    attachPhoto(photo);
+  }, e => setError(errorMessage(e, 'Could not take the photo. Try your library instead.')));
+
+  const library = () => run(async signal => {
+    setError(null);
+    const photo = await pickFromLibrary();
+    if (photo && !signal.aborted) attachPhoto(photo);
+  }, e => setError(errorMessage(e, 'Could not load that photo.')));
 
   if (!permission) return <View style={styles.root} />;
 
@@ -71,7 +73,7 @@ export default function CaptureScreen() {
             <Button label="Open Settings" onPress={() => void Linking.openSettings()} />
           )}
           <Button label="Choose from library" variant="secondary" onPress={library} />
-          <Button label="Cancel" variant="secondary" onPress={cancelLogFlow} />
+          <Button label="Cancel" variant="secondary" onPress={close} />
         </View>
         {error ? <Notice tone="bad">{error}</Notice> : null}
       </View>
@@ -90,7 +92,7 @@ export default function CaptureScreen() {
       />
 
       <View style={[styles.top, { paddingTop: insets.top + 8 }]}>
-        <Pressable accessibilityRole="button" accessibilityLabel="Close camera" onPress={cancelLogFlow} style={styles.round}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Close camera" onPress={close} style={styles.round}>
           <Icon name="xmark" fallback="×" size={18} color="#fff" />
         </Pressable>
       </View>

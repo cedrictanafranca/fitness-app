@@ -78,9 +78,24 @@ describe('normalizeUsdaFood', () => {
     });
     expect(n?.candidate.servings).toEqual([{ label: '1 cup', grams: 158 }]);
   });
+
+  it('rejects negative USDA nutrients before rounding', () => {
+    const foodNutrients = usdaFoundation.foodNutrients.map(nutrient =>
+      nutrient.nutrientId === 1004 ? { ...nutrient, value: -0.01 } : nutrient,
+    );
+    expect(normalizeUsdaFood({ ...usdaFoundation, foodNutrients })).toBeNull();
+  });
 });
 
 describe('normalizeOffProduct', () => {
+  it('rejects a barcode product with negative nutrients', () => {
+    expect(normalizeOffProduct({
+      code: '012345678905',
+      product_name: 'Synthetic test food',
+      nutriments: { 'energy-kcal_100g': 130, fat_100g: -1 },
+    })).toBeNull();
+  });
+
   it('maps nutriments and serving info', () => {
     const n = normalizeOffProduct({
       code: '3017620422003',
