@@ -60,3 +60,33 @@ it('dispatches destructive actions only on confirm, and acknowledges a successfu
   expect(alert).toHaveBeenCalledOnce();
   expect(navigate).toHaveBeenCalledOnce();
 });
+
+it('requires a savable calorie goal while preserving a legacy zero on restore', async () => {
+  const {draftFromProfile, validateDraft} = await import('../../features/settings/draft');
+  const profile = { id: 'me', units: 'metric', heightCm: 100, weightKg: 50, goal: 'maintenance',
+    calorieTarget: 0, proteinTarget: 10, activityCreditEnabled: false, activityCreditPercent: 0,
+    updatedAt: meal.updatedAt } as const;
+  const draft = draftFromProfile(profile);
+  expect(validateDraft({...draft, calorieTarget:'0.4'}).calorieTarget).toBeTruthy();
+  expect(validateDraft({...draft, calorieTarget:'1'})).toEqual({});
+  const tables = {...Object.fromEntries(storeNames.map(name=>[name,[]])),profile:[profile]};
+  expect(validateBackup({format:'fuel-diary',version:1,tables}).find(t=>t.name==='profile')?.rows).toEqual([profile]);
+});
+
+it('rejects duplicate daily weights and negative nutrient snapshots without including values', () => {
+  const tables = Object.fromEntries(storeNames.map(name=>[name,[]]));
+  const check = (patch: object) => validateBackup({format:'fuel-diary', version:1, tables:{...tables,...patch}});
+  const weight = {date:meal.date,weightKg:50,note:'private fixture'};
+  expect(()=>check({weight_records:[{...weight,id:'a'},{...weight,id:'b'}]})).toThrow('one weight record per date');
+  const macros = {calories:10,protein:2,carbs:1,fat:0};
+  const item = {id:'i',mealId:meal.id,name:'private fixture',ref:{kind:'none'},source:'custom',
+    estimateStatus:'measured',per100g:macros,totals:{...macros,fat:-7}};
+  expect(()=>check({meals:[{...meal,items:[item]}]})).toThrow(/^Check the backup field meals\.0\.items\.0\.totals\.fat and try again\.$/);
+});
+
+it('offers Resume for every form of persisted create draft', async () => {
+  const {emptyDraft, hasDraftContent} = await import('../../features/log/draft-store');
+  expect(hasDraftContent(emptyDraft())).toBe(false);
+  expect(hasDraftContent(emptyDraft({photoUri:meal.photoUri}))).toBe(true);
+  expect(hasDraftContent(emptyDraft({inputText:'test description'}))).toBe(true);
+});

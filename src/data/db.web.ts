@@ -32,6 +32,25 @@ export function openStore() {
 }
 
 let storageRequested = false;
+let persistenceGranted: boolean | undefined;
+const persistenceListeners = new Set<() => void>();
+
+export function subscribePersistence(listener: () => void) {
+  persistenceListeners.add(listener);
+  return () => { persistenceListeners.delete(listener); };
+}
+
+export async function hasPersistentStorage() {
+  if (persistenceGranted !== undefined) return persistenceGranted;
+  try { return await navigator.storage?.persisted?.() ?? false; }
+  catch { return false; }
+}
+
+async function requestPersistence() {
+  try { persistenceGranted = await navigator.storage?.persist?.() ?? false; }
+  catch { persistenceGranted = false; }
+  persistenceListeners.forEach(listener => listener());
+}
 export function prepareDiaryWrite() {
   if (storageRequested) return;
   let warned = false;
@@ -42,7 +61,7 @@ export function prepareDiaryWrite() {
     try { localStorage.setItem('fuel-browser-storage-ack','1'); } catch { /* optional */ }
   }
   storageRequested = true;
-  void navigator.storage?.persist?.().catch(()=>{});
+  void requestPersistence();
 }
 
 export async function listMealDates(): Promise<string[]> {

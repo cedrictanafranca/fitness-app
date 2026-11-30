@@ -1,11 +1,13 @@
 import { z } from 'zod';
-import { macrosSchema, portionRangeSchema, servingSizeSchema } from '../server/schemas';
+import { portionRangeSchema, servingSizeSchema } from '../server/schemas';
 
 const id = z.string().min(1);
 const date = z.iso.date();
 const time = z.iso.datetime({offset:true});
 const optionalText = z.string().optional();
 const positive = z.number().positive();
+const nutrient = z.number().nonnegative();
+const macrosSchema = z.object({ calories: nutrient, protein: nutrient, carbs: nutrient, fat: nutrient });
 const source = z.enum(['usda','openfoodfacts','custom','recipe','ai_estimate']);
 const status = z.enum(['estimated','measured']);
 const photoUri = z.string().regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/).optional();
@@ -15,9 +17,10 @@ const item = z.object({id,mealId:id,name:id,grams:positive.optional(),quantity:z
   source,estimateStatus:status,per100g:macrosSchema,totals:macrosSchema,confidence:z.number().optional(),
   gramsRange:portionRangeSchema.optional(),portionBasis:optionalText});
 const schemas = {
-  profile:z.object({id:z.literal('me'),heightCm:positive,weightKg:positive,age:positive.int().optional(),activityLevel:optionalText,
+  // Older Settings versions could round a positive height, weight or calorie target to zero.
+  profile:z.object({id:z.literal('me'),heightCm:z.number().nonnegative(),weightKg:z.number().nonnegative(),age:positive.int().optional(),activityLevel:optionalText,
     goal:z.enum(['maintenance','fat_loss','muscle_gain','recomposition']),units:z.enum(['metric','imperial']),
-    calorieTarget:positive,proteinTarget:positive,carbTarget:positive.optional(),fatTarget:positive.optional(),
+    calorieTarget:z.number().nonnegative(),proteinTarget:positive,carbTarget:positive.optional(),fatTarget:positive.optional(),
     activityCreditEnabled:z.boolean(),activityCreditPercent:z.number().min(0).max(100),updatedAt:time}),
   foods:z.object({id,name:id,brand:optionalText,per100g:macrosSchema,source,sourceRef:optionalText,servings:z.array(servingSizeSchema),saved:z.boolean(),createdAt:time}),
   recipes:z.object({id,name:id,notes:optionalText,photoUri,ingredients:z.array(ingredient),cookedWeightG:positive.optional(),servings:positive.optional(),createdAt:time,updatedAt:time}),
@@ -30,12 +33,27 @@ const schemas = {
   water:z.object({id:date,ml:z.number().nonnegative()})
 };
 export const storeNames = Object.keys(schemas) as (keyof typeof schemas)[];
+export class BackupValidationError extends Error {}
+
 export function validateBackup(input: unknown) {
-  const {tables} = z.object({format:z.literal('fuel-diary'),version:z.literal(1),tables:z.record(z.string(),z.unknown())}).parse(input);
-  if (Object.keys(tables).length !== storeNames.length) throw new Error('Unexpected backup tables.');
-  return storeNames.map(name=>{
-    const rows = z.array(schemas[name]).parse(tables[name]);
-    if (new Set(rows.map(row=>row.id)).size !== rows.length) throw new Error('Duplicate record in '+name);
+  const envelope = z.object({format:z.literal('fuel-diary'),version:z.literal(1),tables:z.record(z.string(),z.unknown())}).safeParse(input);
+  if (!envelope.success) throw new BackupValidationError('Choose a version 1 Fuel diary JSON backup.');
+  const {tables} = envelope.data;
+  if (Object.keys(tables).length !== storeNames.length) throw new BackupValidationError('Choose a complete Fuel backup with all diary tables.');
+  return storeNames.map(name => {
+    const result = z.array(schemas[name]).safeParse(tables[name]);
+    if (!result.success) {
+      const location = result.error.issues[0].path.join('.');
+      throw new BackupValidationError(`Check the backup field ${name}${location ? '.' + location : ''} and try again.`);
+    }
+    const rows = result.data;
+    if (new Set(rows.map(row => row.id)).size !== rows.length) {
+      throw new BackupValidationError('Remove duplicate record IDs in ' + name + ' before restoring.');
+    }
+    if (name === 'weight_records') {
+      const dates = rows.map(row => 'date' in row ? row.date : undefined);
+      if (new Set(dates).size !== dates.length) throw new BackupValidationError('Keep one weight record per date before restoring.');
+    }
     return {name,rows};
   });
 }

@@ -6,6 +6,11 @@ import { todayKey } from '@/features/progress/dates';
 import { notify, subscribe } from '@/data/events';
 import { openStore, prepareDiaryWrite, transactionDone, transact } from '@/data/db.web';
 
+const goalLabels: Record<string, string> = {
+  heightCm: 'Height', weight: 'Weight', age: 'Age', calorieTarget: 'Daily calories',
+  proteinTarget: 'Protein', carbTarget: 'Carbohydrates', fatTarget: 'Fat',
+};
+
 export function DailyTools({date,needsSetup}:{date:string;needsSetup:boolean}) {
   const [water,setWater]=useState(0);
   const [error,setError]=useState('');
@@ -30,13 +35,14 @@ export function DailyTools({date,needsSetup}:{date:string;needsSetup:boolean}) {
     {needsSetup && <button onClick={()=>setSetup(!setup)}>Set up daily goals</button>}
     {setup && needsSetup && <form onSubmit={async e=>{
       e.preventDefault();
+      setError('');
       const f=new FormData(e.currentTarget);
       try {
         const field = (key:string) => String(f.get(key) ?? '').trim();
         const errors = validateDraft({...draftFromProfile(DEFAULT_PROFILE),units:'metric',heightCm:field('height'),
           weight:field('weight'),age:field('age'),calorieTarget:field('calories'),proteinTarget:field('protein'),
           carbTarget:field('carbs'),fatTarget:field('fat')});
-        if (Object.keys(errors).length) { setError(Object.entries(errors).map(([name,error])=>name+' — '+error).join('. ')); return; }
+        if (Object.keys(errors).length) { setError(Object.entries(errors).map(([name,error])=>goalLabels[name]+' — '+error).join('. ')); return; }
         prepareDiaryWrite();
         const db = await openStore();
         const tx = db.transaction(['profile','weight_records'],'readwrite');

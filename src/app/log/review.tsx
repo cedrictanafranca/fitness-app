@@ -1,3 +1,4 @@
+import { useFocusedRequest } from '@/features/log/use-focused-request';
 import { Image } from 'expo-image';
 import * as Haptics from 'expo-haptics';
 import { Stack, useLocalSearchParams } from 'expo-router';
@@ -24,17 +25,22 @@ import { useTheme } from '@/hooks/use-theme';
 import { persistPhoto, pickFromLibrary, resolvePhotoUri } from '@/services/camera';
 
 export default function ReviewScreen() {
-  const { mealId } = useLocalSearchParams<{ mealId?: string }>();
+  const { mealId, resumePhoto } = useLocalSearchParams<{ mealId?: string; resumePhoto?: string }>();
+  return <MealReview key={JSON.stringify([mealId, resumePhoto])} mealId={mealId} resumePhoto={resumePhoto} />;
+}
+
+function MealReview({mealId, resumePhoto}: {mealId?: string; resumePhoto?: string}) {
+  const {run: pickPhoto} = useFocusedRequest(mealId ?? 'create');
   const theme = useTheme();
   const insets = useSafeAreaInsets();
-  const {useDraft, resetDraft, updateDraft, applyPlateSplit, loadMealIntoDraft, removeDraftItem,
+  const {useDraft, getDraft, resetDraft, updateDraft, applyPlateSplit, loadMealIntoDraft, removeDraftItem,
     scaleDraftItemGrams, setDraftItemEstimate, setDraftItemGrams} = draftFor(mealId);
   const draft = useDraft();
   const editing = !!mealId;
   const [photoSheet, setPhotoSheet] = useState(false);
   const [photoError, setPhotoError] = useState<string | null>(null);
 
-  const [loading, setLoading] = useState(editing);
+  const [loading, setLoading] = useState(() => editing && !(resumePhoto === '1' && getDraft().mealId === mealId));
   const [loadError, setLoadError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
@@ -42,7 +48,7 @@ export default function ReviewScreen() {
 
   // EDIT mode: load the meal into the draft once.
   useEffect(() => {
-    if (!mealId) return;
+    if (!mealId || !loading) return;
     let cancelled = false;
     mealsRepo
       .get(mealId)
@@ -60,7 +66,7 @@ export default function ReviewScreen() {
     return () => {
       cancelled = true;
     };
-  }, [mealId, loadMealIntoDraft]);
+  }, [mealId, loading, loadMealIntoDraft]);
 
   const totals = draftTotals(draft.items);
   const missing = itemsMissingGrams(draft.items);
@@ -123,12 +129,10 @@ export default function ReviewScreen() {
   const choosePhoto = async () => {
     setPhotoSheet(false);
     setPhotoError(null);
-    try {
+    await pickPhoto(async signal => {
       const picked = await pickFromLibrary();
-      if (picked) updateDraft({ photoUri: picked.uri });
-    } catch (e) {
-      setPhotoError(errorMessage(e, 'Could not load that photo.'));
-    }
+      if (picked && !signal.aborted && getDraft().mealId === mealId) updateDraft({ photoUri: picked.uri });
+    }, e => setPhotoError(errorMessage(e, 'Could not load that photo.')));
   };
 
   return (

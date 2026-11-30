@@ -44,6 +44,10 @@ export function emptyDraft(patch: Partial<LogDraft> = {}): LogDraft {
   };
 }
 
+export function hasDraftContent(d: LogDraft) {
+  return !!(d.items.length || d.photoUri || d.inputText);
+}
+
 function makeDraftStore(recoverCreate = false) {
   const draftStore = createStore<LogDraft>(emptyDraft());
 
@@ -154,7 +158,7 @@ function makeDraftStore(recoverCreate = false) {
     const d = value as Partial<LogDraft> | null;
     return !!d && d.mealId === undefined && typeof d.name === 'string' && Array.isArray(d.items)
       && d.items.every(item=>item && typeof item.name==='string' && item.per100g && item.totals);
-  }, d=>!!(d.items.length || d.photoUri || d.inputText));
+  }, hasDraftContent);
   return { useDraft, getDraft, resetDraft, updateDraft, addDraftItem, removeDraftItem, setDraftItemGrams,
     setDraftItemEstimate, scaleDraftItemGrams, applyPlateSplit, loadMealIntoDraft };
 }

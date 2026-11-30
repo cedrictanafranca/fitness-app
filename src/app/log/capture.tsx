@@ -11,6 +11,7 @@ import { cancelLogFlow } from '@/features/log/nav';
 import { errorMessage } from '@/features/log/format';
 import { CAMERA_PICTURE_OPTIONS, fromCameraPicture, pickFromLibrary } from '@/services/camera';
 
+import { useFocusedRequest } from '@/features/log/use-focused-request';
 import { draftFor } from '@/features/log/draft-store';
 
 const CORNER = 36;
@@ -22,43 +23,34 @@ export default function CaptureScreen() {
   const camera = useRef<CameraView>(null);
   const [flash, setFlash] = useState(false);
   const [ready, setReady] = useState(false);
-  const [busy, setBusy] = useState(false);
+  const {busy, run} = useFocusedRequest(JSON.stringify([from, mealId]));
   const [error, setError] = useState<string | null>(null);
 
-  const done = () => router.back();
+  function attachPhoto(photo: NonNullable<ReturnType<typeof fromCameraPicture>>) {
+    if (from === 'review') {
+      const store = draftFor(mealId);
+      if (store.getDraft().mealId !== mealId) throw new Error('Reopen the meal before changing its photo.');
+      store.updateDraft({ photoUri: photo.uri });
+    } else updateComposer({ photo });
+    router.back();
+  }
 
-  const shoot = async () => {
-    if (busy || !camera.current) return;
-    setBusy(true);
+  const shoot = () => run(async signal => {
+    if (!camera.current) return;
     setError(null);
-    try {
-      void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-      const pic = await camera.current.takePictureAsync(CAMERA_PICTURE_OPTIONS);
-      const photo = fromCameraPicture(pic);
-      if (!photo) throw new Error('The photo could not be read. Please try again.');
-      if (from === 'review') draftFor(mealId).updateDraft({photoUri:photo.uri});
-      else updateComposer({ photo });
-      done();
-    } catch (e) {
-      setError(errorMessage(e, 'Could not take the photo. You can pick one from your library instead.'));
-      setBusy(false);
-    }
-  };
+    void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+    const pic = await camera.current.takePictureAsync(CAMERA_PICTURE_OPTIONS);
+    if (signal.aborted) return;
+    const photo = fromCameraPicture(pic);
+    if (!photo) throw new Error('The photo could not be read. Please try again.');
+    attachPhoto(photo);
+  }, e => setError(errorMessage(e, 'Could not take the photo. Try your library instead.')));
 
-  const library = async () => {
-    if (busy) return;
+  const library = () => run(async signal => {
     setError(null);
-    try {
-      const photo = await pickFromLibrary();
-      if (photo) {
-        if (from === 'review') draftFor(mealId).updateDraft({photoUri:photo.uri});
-      else updateComposer({ photo });
-        done();
-      }
-    } catch (e) {
-      setError(errorMessage(e, 'Could not load that photo.'));
-    }
-  };
+    const photo = await pickFromLibrary();
+    if (photo && !signal.aborted) attachPhoto(photo);
+  }, e => setError(errorMessage(e, 'Could not load that photo.')));
 
   if (!permission) return <View style={styles.root} />;
 
