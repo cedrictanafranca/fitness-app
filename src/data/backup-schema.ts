@@ -1,13 +1,11 @@
 import { z } from 'zod';
-import { portionRangeSchema, servingSizeSchema } from '../server/schemas';
+import { nonnegativeMacrosSchema as macrosSchema, portionRangeSchema, servingSizeSchema } from '../server/schemas';
 
 const id = z.string().min(1);
 const date = z.iso.date();
 const time = z.iso.datetime({offset:true});
 const optionalText = z.string().optional();
 const positive = z.number().positive();
-const nutrient = z.number().nonnegative();
-const macrosSchema = z.object({ calories: nutrient, protein: nutrient, carbs: nutrient, fat: nutrient });
 const source = z.enum(['usda','openfoodfacts','custom','recipe','ai_estimate']);
 const status = z.enum(['estimated','measured']);
 const photoUri = z.string().regex(/^data:image\/(?:jpeg|png|webp);base64,[A-Za-z0-9+/]+=*$/).optional();

@@ -1,3 +1,4 @@
+import type { WeightRecord } from '../core/types';
 import { notify, type Table } from './events';
 
 const tables: Table[] = ['profile','foods','recipes','recipe_batches','meals','calibrations','weight_records','activity_records'];
@@ -74,6 +75,21 @@ export async function listMealDates(): Promise<string[]> {
   };
   await transactionDone(tx);
   return dates;
+}
+
+export async function saveDailyWeight(record: WeightRecord): Promise<WeightRecord> {
+  let saved = record;
+  // IndexedDB serializes read-write transactions on this store, including across tabs.
+  await transact('weight_records', 'readwrite', store => {
+    const existingId = store.index('date').getKey(record.date);
+    existingId.onsuccess = () => {
+      if (typeof existingId.result === 'string') saved = { ...record, id: existingId.result };
+      store.put(saved);
+    };
+    return existingId;
+  });
+  notify('weight_records');
+  return saved;
 }
 
 export function transactionDone(tx:IDBTransaction) {
