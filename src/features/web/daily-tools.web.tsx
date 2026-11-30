@@ -3,7 +3,7 @@ import type { FitnessGoal } from '@/core/types';
 import { draftFromProfile, validateDraft } from '@/features/settings/draft';
 import { DEFAULT_PROFILE } from '@/data/repos';
 import { todayKey } from '@/features/progress/dates';
-import { notify } from '@/data/events';
+import { notify, subscribe } from '@/data/events';
 import { openStore, prepareDiaryWrite, transactionDone, transact } from '@/data/db.web';
 
 export function DailyTools({date,needsSetup}:{date:string;needsSetup:boolean}) {
@@ -12,8 +12,10 @@ export function DailyTools({date,needsSetup}:{date:string;needsSetup:boolean}) {
   const [setup,setSetup]=useState(false);
   useEffect(()=>{
     let active=true;
-    transact('water','readonly',s=>s.get(date)).then(row=>{if(active)setWater(row?.ml??0);}).catch(()=>setError('Could not read water log.'));
-    return ()=>{active=false;};
+    const read = () => transact('water','readonly',s=>s.get(date)).then(row=>{if(active)setWater(row?.ml??0);}).catch(()=>setError('Could not read water log.'));
+    void read();
+    const unsubscribe = subscribe(table=>{if (table === 'water') void read();});
+    return ()=>{active=false; unsubscribe();};
   },[date]);
   async function drink(delta:number) {
     let ml=0;

@@ -236,7 +236,7 @@ export function mockAssistant(messages: { role: string; content: string }[], sna
 
   return {
     reply:
-      'Offline assistant: I can answer "How much protein do I still need?", "What did I eat last Tuesday?", "How many calories were in <recipe>?", and do "Log the same lunch as yesterday", "Change my dinner from 200 g to 250 g" or "Remove the <food> I logged earlier". Add ANTHROPIC_API_KEY to .env for free-form chat.',
+      'I can answer "How much protein do I still need?", "What did I eat last Tuesday?", "How many calories were in <recipe>?", and do "Log the same lunch as yesterday", "Change my dinner from 200 g to 250 g" or "Remove the <food> I logged earlier".',
     action: null,
   };
 }

@@ -77,4 +77,5 @@ export async function resetDatabase() {
     tx.onabort = () => reject(tx.error);
   });
   tables.forEach(notify);
+  notify('water');
 }

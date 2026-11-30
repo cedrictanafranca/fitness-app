@@ -1,17 +1,10 @@
 import { useState } from 'react';
-import { openStore, prepareDiaryWrite, transactionDone } from '@/data/db.web';
-import { storeNames, validateBackup } from '@/data/backup-schema';
+import { exportDiary, replaceDiary } from '@/data/backup.web';
 import { resetComposer } from '@/features/log/composer-store';
 import { resetDraft } from '@/features/log/draft-store';
 
 async function download() {
-  const db = await openStore();
-  const tx = db.transaction(storeNames);
-  const requests = storeNames.map(name=>[name,tx.objectStore(name).getAll()] as const);
-  await transactionDone(tx);
-  const tables = Object.fromEntries(requests.map(([name,request])=>[name,request.result]));
-  const backup = {format:'fuel-diary',version:1,tables};
-  validateBackup(backup);
+  const backup = await exportDiary();
   const url = URL.createObjectURL(new Blob([JSON.stringify(backup)],{type:'application/json'}));
   const anchor = document.createElement('a');
   anchor.href = url;
@@ -23,17 +16,9 @@ async function download() {
 }
 
 async function restore(file:File) {
-  const entries = validateBackup(JSON.parse(await file.text()));
-  if (!window.confirm('Replace the entire local diary with this backup, including photos and water?')) return;
-  prepareDiaryWrite();
-  const db = await openStore();
-  const tx = db.transaction(storeNames,'readwrite');
-  for (const {name,rows} of entries) {
-    const store = tx.objectStore(name);
-    store.clear();
-    for (const row of rows) store.add(row);
-  }
-  await transactionDone(tx);
+  const replaced = await replaceDiary(JSON.parse(await file.text()), ()=>
+    window.confirm('Replace the entire local diary with this backup, including photos and water?'));
+  if (!replaced) return;
   resetDraft();
   resetComposer();
   window.location.replace('/');

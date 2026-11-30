@@ -23,7 +23,7 @@ export default function Capture() {
   async function lookup(value:string) {
     const canonical = normalizeBarcode(value);
     let food=await foodsRepo.bySourceRef('off:'+canonical);
-    if (!food && canonical !== value) food = await foodsRepo.bySourceRef('off:'+value);
+    if (!food && /^0\d{12}$/.test(canonical)) food = await foodsRepo.bySourceRef('off:'+canonical.slice(1));
     if (!food) {
       const result=foodSearchResponseSchema.parse(await apiFetchJson('/api/foods/barcode?code='+encodeURIComponent(canonical)));
       food=await cacheFood(result.candidates[0]);
