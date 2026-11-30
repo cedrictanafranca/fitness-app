@@ -1,5 +1,5 @@
 import { afterEach, expect, it, vi } from 'vitest';
-import { normalizeBarcode } from './barcode';
+import { expandUpce, normalizeBarcode } from './barcode';
 import { validateBackup, storeNames } from '../../data/backup-schema';
 import { Alert } from '../../services/alert.web';
 import type { Meal } from '../types';
@@ -10,6 +10,7 @@ afterEach(()=>vi.unstubAllGlobals());
 it('keeps a UPC-A and its EAN-13 lookup in the same cache entry',()=>{
   expect(normalizeBarcode('012345678905')).toBe('0012345678905');
   expect(normalizeBarcode('0012345678905')).toBe('0012345678905');
+  expect(expandUpce('01234558')).toBe('012345000058');
   expect(normalizeBarcode('01234565')).toBe('01234565');
 });
 
