@@ -36,6 +36,7 @@ export interface UserProfile {
   heightCm: number;
   weightKg: number;
   age?: number;
+  activityLevel?: string;
   goal: FitnessGoal;
   calorieTarget: number;
   proteinTarget: number;

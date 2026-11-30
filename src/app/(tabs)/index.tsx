@@ -1,3 +1,4 @@
+import { DailyTools } from "@/features/web/daily-tools";
 import { router, type Href } from 'expo-router';
 import { useState } from 'react';
 import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
@@ -18,7 +19,7 @@ const ASSISTANT_HREF = '/assistant' as unknown as Href;
 export default function HomeScreen() {
   const today = toDateKey(new Date());
   const [date, setDate] = useState(today);
-  const { meals, totals, loading, error, refresh } = useDailySummary(date);
+  const { meals, profile, totals, loading, error, refresh } = useDailySummary(date);
   const streak = useLoggingStreak();
 
   return (
@@ -55,6 +56,7 @@ export default function HomeScreen() {
               <>
                 <CalorieHero totals={totals} />
                 <MacroRow totals={totals} />
+                <DailyTools key={date} date={date} needsSetup={!profile.updatedAt} />
                 {totals.hasEstimates && (
                   <View style={styles.estimateRow}>
                     <EstimateBadge status="estimated" label="Some entries are estimates" />
