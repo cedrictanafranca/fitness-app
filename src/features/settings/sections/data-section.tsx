@@ -1,3 +1,4 @@
+import { BackupControls } from "@/features/web/backup-controls";
 import { Alert } from '@/services/alert';
 import { Pressable, StyleSheet, Text } from 'react-native';
 
@@ -43,6 +44,7 @@ function confirmReset() {
 export function DataSection() {
   return (
     <SettingsSection title="Data">
+      <BackupControls />
       <ThemedText type="small" themeColor="textSecondary">
         Everything is stored on this device.
       </ThemedText>

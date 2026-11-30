@@ -1,4 +1,4 @@
-import { transact } from './db.web';
+import { openStore, transactionDone, transact } from './db.web';
 import { notify, type Table } from './events';
 
 export function docTable<T extends {id:string}>(table:Table, columns:(doc:T)=>Record<string,string|number|null>) {
@@ -14,7 +14,29 @@ export function docTable<T extends {id:string}>(table:Table, columns:(doc:T)=>Re
       notify(table);
     },
     async query(where='', params:(string|number)[]=[], order=''):Promise<T[]> {
-      const docs:T[] = await transact(table,'readonly', s=>s.getAll());
+      const recent = !where && /^(date|timestamp) DESC LIMIT (\d+)$/.exec(order);
+      if (recent) {
+        const db = await openStore();
+        const tx = db.transaction(table);
+        const rows:T[] = [];
+        const limit = Number(recent[2]);
+        const cursor = tx.objectStore(table).index(recent[1]).openCursor(null,'prev');
+        cursor.onsuccess = () => {
+          if (cursor.result && rows.length < limit) {
+            rows.push(cursor.result.value);
+            if (rows.length < limit) cursor.result.continue();
+          }
+        };
+        await transactionDone(tx);
+        return rows;
+      }
+      const docs:T[] = await transact(table,'readonly', s=>{
+        if (s.indexNames.contains('date')) {
+          if (where === 'date = ?') return s.index('date').getAll(params[0]);
+          if (where === 'date >= ? AND date <= ?') return s.index('date').getAll(IDBKeyRange.bound(params[0],params[1]));
+        }
+        return s.getAll();
+      });
       const rows = docs.map(doc=>({doc, fields:columns(doc)})).filter(({fields})=>{
         if (!where) return true;
         if (where === 'saved = 1') return fields.saved === 1;

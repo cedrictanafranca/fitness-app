@@ -80,3 +80,8 @@ export async function resetDatabase(): Promise<void> {
   `);
   for (const t of ALL_TABLES) notify(t);
 }
+
+export async function listMealDates() {
+  const db = await getDb();
+  return (await db.getAllAsync<{date:string}>('SELECT DISTINCT date FROM meals')).map(row=>row.date);
+}

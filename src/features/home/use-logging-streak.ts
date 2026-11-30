@@ -1,16 +1,12 @@
-import { toDateKey } from '@/core/nutrition/engine';
 import { loggingStreak } from '@/core/progress/stats';
-import { mealsRepo } from '@/data/repos';
+import { listMealDates } from '@/data/db';
 import { useLiveQuery } from '@/data/use-live-query';
 
 /** Consecutive days with a logged meal, ending today or yesterday. */
-export function useLoggingStreak(): number {
+export function useLoggingStreak(today:string): number {
   const { data } = useLiveQuery(
-    async () => {
-      const recent = await mealsRepo.listRecent(400);
-      return loggingStreak(recent.map((m) => m.date), toDateKey(new Date()));
-    },
-    ['meals']
+    async () => loggingStreak(await listMealDates(), today),
+    ['meals'], [today]
   );
   return data ?? 0;
 }
