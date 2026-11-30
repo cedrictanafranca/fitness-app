@@ -1,6 +1,6 @@
 # Fuel on the web
 
-Use Expo Router web from the existing codebase. The screens, deterministic portion math and private server routes already share the same domain model. Browser records live in IndexedDB on the installed origin. Clearing website data deletes the diary. Cloud sync is deferred.
+Use Expo Router web from the existing codebase. The screens, deterministic portion math and private server routes already share the same domain model. Browser records live in IndexedDB on the installed origin. Clearing website data deletes the diary. Settings → Data can download a JSON backup of all local records, including photos and water. Keep that file private. To move from Safari to the installed app, download the backup in Safari and restore it inside the installed app. A restore replaces the entire destination diary after validation and confirmation.
 
 | Checklist | Plan |
 |---|---|

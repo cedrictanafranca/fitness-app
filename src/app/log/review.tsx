@@ -118,7 +118,6 @@ export default function ReviewScreen() {
 
   const addItem = () => goSearch('review', mealId);
 
-  // A photo taken from this screen lands in the composer; prefer the draft's own photo.
   const photo = resolvePhotoUri(draft.photoUri);
 
   const choosePhoto = async () => {

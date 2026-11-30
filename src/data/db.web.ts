@@ -6,6 +6,12 @@ let pending: Promise<IDBDatabase> | undefined;
 export function openStore() {
   if (!pending) pending = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open('fuel-diary', 2);
+    let blocked = false;
+    request.onblocked = () => {
+      blocked = true;
+      pending = undefined;
+      reject(new Error('Close older Fuel tabs, then retry the diary upgrade.'));
+    };
     request.onupgradeneeded = () => {
       for (const name of [...tables, 'water']) {
         const store = request.result.objectStoreNames.contains(name)
@@ -16,6 +22,7 @@ export function openStore() {
     };
     request.onsuccess = () => {
       const db = request.result;
+      if (blocked) { db.close(); return; }
       db.onversionchange = () => { db.close(); pending = undefined; };
       resolve(db);
     };
@@ -58,8 +65,8 @@ export function transactionDone(tx:IDBTransaction) {
 }
 
 export async function transact<T>(table: string, mode: IDBTransactionMode, action: (store: IDBObjectStore) => IDBRequest<T>) {
-  const db = await openStore();
   if (mode === 'readwrite') prepareDiaryWrite();
+  const db = await openStore();
   const tx = db.transaction(table, mode);
   const request = action(tx.objectStore(table));
   return new Promise<T>((resolve, reject) => {

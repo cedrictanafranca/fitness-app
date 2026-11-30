@@ -64,7 +64,7 @@ export default function HomeScreen() {
                   </View>
                 )}
                 {date !== today && <ThemedText>New meals and exercise log to today. Water logs to {date}.</ThemedText>}
-                <MealList meals={meals} />
+                <MealList historical={date !== today} meals={meals} />
               </>
             )}
           </View>

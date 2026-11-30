@@ -18,11 +18,18 @@ export async function replaceDiary(input:unknown, confirm:()=>boolean) {
   prepareDiaryWrite();
   const db = await openStore();
   const tx = db.transaction(storeNames,'readwrite');
-  for (const {name,rows} of entries) {
-    const store = tx.objectStore(name);
-    store.clear();
-    for (const row of rows) store.add(row);
+  const done = transactionDone(tx);
+  try {
+    for (const {name,rows} of entries) {
+      const store = tx.objectStore(name);
+      store.clear();
+      for (const row of rows) store.add(row);
+    }
+  } catch (error) {
+    tx.abort();
+    await done.catch(()=>{});
+    throw error;
   }
-  await transactionDone(tx);
+  await done;
   return true;
 }
