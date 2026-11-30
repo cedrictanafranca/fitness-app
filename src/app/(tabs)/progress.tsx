@@ -1,3 +1,4 @@
+import { useToday } from '@/features/home/use-today';
 import { useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
@@ -13,7 +14,8 @@ import { loadProgress, PROGRESS_TABLES } from '@/features/progress/load-progress
 import { useLiveQuery } from '@/data/use-live-query';
 
 export default function ProgressScreen() {
-  const progress = useLiveQuery(() => loadProgress(), PROGRESS_TABLES);
+  const today = useToday();
+  const progress = useLiveQuery(() => loadProgress(), PROGRESS_TABLES,[today]);
   const [logOpen, setLogOpen] = useState(false);
   const data = progress.data;
 

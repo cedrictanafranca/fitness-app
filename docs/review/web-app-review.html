@@ -1,7 +1,7 @@
 <!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Fuel · Browser review</title>
 <style>
 *{box-sizing:border-box}body{max-width:1080px;margin:auto;padding:clamp(16px,4vw,48px);background:#f4f6ef;color:#18281e;font:16px/1.6 system-ui,sans-serif}h1{font-size:clamp(38px,7vw,70px);line-height:1.03;letter-spacing:-.06em;margin:.4em 0}h2{margin-top:2em}section{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:22px}figure{margin:0}img{width:100%;height:auto;border-radius:16px;border:1px solid #c4cec3}figcaption{font-weight:650}th,td{padding:8px;text-align:left;border-bottom:1px solid #c4cec3}table{border-collapse:collapse;width:100%}pre{white-space:pre-wrap;padding:14px;background:#e5ebdf}a{color:#245d3f}
-</style><main><h1>Fuel on your phone</h1><p>The production build at 390 × 844 CSS pixels, with fictional diary entries. Home reopened with the server stopped and displayed the same meal, macro totals and water log.</p>
+</style><main><h1>Fuel on your phone</h1><p>Earlier browser review of the production build at 390 × 844 CSS pixels, with fictional diary entries. Home reopened with the server stopped and displayed the same meal, macro totals and water log.</p>
 <section>
 <figure><a href="home.png"><img src="home.png" alt="Daily totals screen" loading="lazy"></a><figcaption>Daily totals</figcaption></figure>
 <figure><a href="log.png"><img src="log.png" alt="Log a meal screen" loading="lazy"></a><figcaption>Log a meal</figcaption></figure>
@@ -21,7 +21,7 @@
 <tr><th>Water</th><td>Done. Per-day total survived offline reload.</td></tr>
 <tr><th>Exercise burn adjustment</th><td>Done through manual workout logging and configurable calorie credit.</td></tr>
 <tr><th>History by day</th><td>Done through the dashboard date selector.</td></tr>
-</table><h2>Try the production build locally</h2><pre>git switch web-app
+</table><h2>Daily-use changes since these screenshots</h2><p>Create reviews and composer inputs recover in the same browser tab when session storage is available. Edits reopen from the saved meal. Offline deep links return to Home after a failed or timed-out navigation. Settings includes a local JSON backup with photos and water. The setup form shows editable app defaults for calories and protein, accepts optional macro targets, and seeds the weight chart on submission.</p><p>Production access requires the owner to configure All Deployments protection and verify anonymous requests before adding keys. Hosted access and physical iPhone behavior remain unverified.</p><h2>Try the production build locally</h2><pre>git switch web-app
 npm ci
 cp .env.example .env
 npm run build:web

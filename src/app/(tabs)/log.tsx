@@ -13,7 +13,7 @@ import { Sheet, SheetRow } from '@/features/log/components/Sheet';
 import { Button, Icon, Notice, SectionLabel, TextField } from '@/features/log/components/ui';
 import { analyzeComposer } from '@/features/log/analyze';
 import { parseGrams, updateComposer, useComposer } from '@/features/log/composer-store';
-import { resetDraft, startDraftFromMeal } from '@/features/log/draft-store';
+import { draftFor, resetDraft, startDraftFromMeal } from '@/features/log/draft-store';
 import { errorMessage } from '@/features/log/format';
 import { goCapture, goReview, goSearch } from '@/features/log/nav';
 import { useTheme } from '@/hooks/use-theme';
@@ -26,6 +26,7 @@ const ASSISTANT_HREF = '/assistant' as unknown as Href;
 export default function LogScreen() {
   const theme = useTheme();
   const insets = useSafeAreaInsets();
+  const review = draftFor().useDraft();
   const c = useComposer();
   const speech = useSpeechToText();
 
@@ -120,6 +121,7 @@ export default function LogScreen() {
           ]}>
           <ThemedText type="subtitle">Log a meal</ThemedText>
 
+          {review.items.length > 0 && <Button label="Resume unsaved meal" onPress={() => goReview()} />}
           <View style={styles.composer}>
             <Pressable
               accessibilityRole="button"

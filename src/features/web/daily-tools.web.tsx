@@ -1,7 +1,10 @@
 import { useEffect, useState } from 'react';
 import type { FitnessGoal } from '@/core/types';
-import { profileRepo } from '@/data/repos';
-import { transact } from '@/data/db.web';
+import { draftFromProfile, validateDraft } from '@/features/settings/draft';
+import { DEFAULT_PROFILE } from '@/data/repos';
+import { todayKey } from '@/features/progress/dates';
+import { notify } from '@/data/events';
+import { openStore, prepareDiaryWrite, transactionDone, transact } from '@/data/db.web';
 
 export function DailyTools({date,needsSetup}:{date:string;needsSetup:boolean}) {
   const [water,setWater]=useState(0);
@@ -27,12 +30,33 @@ export function DailyTools({date,needsSetup}:{date:string;needsSetup:boolean}) {
       e.preventDefault();
       const f=new FormData(e.currentTarget);
       try {
-        await profileRepo.save({age:Number(f.get('age')),heightCm:Number(f.get('height')),weightKg:Number(f.get('weight')),activityLevel:String(f.get('activity')),goal:f.get('goal') as FitnessGoal,calorieTarget:Number(f.get('calories')),proteinTarget:Number(f.get('protein')),carbTarget:Number(f.get('carbs')),fatTarget:Number(f.get('fat'))});
+        const field = (key:string) => String(f.get(key) ?? '').trim();
+        const errors = validateDraft({...draftFromProfile(DEFAULT_PROFILE),units:'metric',heightCm:field('height'),
+          weight:field('weight'),age:field('age'),calorieTarget:field('calories'),proteinTarget:field('protein'),
+          carbTarget:field('carbs'),fatTarget:field('fat')});
+        if (Object.keys(errors).length) { setError(Object.entries(errors).map(([name,error])=>name+' — '+error).join('. ')); return; }
+        prepareDiaryWrite();
+        const db = await openStore();
+        const tx = db.transaction(['profile','weight_records'],'readwrite');
+        const optional = (key:string) => f.get(key) ? Number(f.get(key)) : undefined;
+        const weightKg = Number(f.get('weight'));
+        const today = todayKey();
+        const weights = tx.objectStore('weight_records');
+        const read = weights.index('date').getKey(today);
+        read.onsuccess = () => {
+          if (read.result === undefined) weights.add({id:today,date:today,weightKg});
+        };
+        tx.objectStore('profile').add({...DEFAULT_PROFILE,units:'metric',age:optional('age'),heightCm:Number(f.get('height')),
+          weightKg,activityLevel:String(f.get('activity')),goal:f.get('goal') as FitnessGoal,
+          calorieTarget:Math.round(Number(f.get('calories'))),proteinTarget:Number(f.get('protein')),
+          carbTarget:optional('carbs'),fatTarget:optional('fat'),updatedAt:new Date().toISOString()});
+        await transactionDone(tx);
+        notify('weight_records');
+        notify('profile');
         setSetup(false);
-        void navigator.storage?.persist?.();
       } catch { setError('Could not save goals.'); }
-    }}><h2>Your daily goals</h2>
-    {([['age','Age (years)'],['height','Height (cm)'],['weight','Weight (kg)'],['calories','Daily calories (kcal)'],['protein','Protein (g)'],['carbs','Carbohydrates (g)'],['fat','Fat (g)']] as const).map(([name,label])=><label key={name}>{label}<input type="number" min="1" step={name==='weight'||name==='height'?'0.1':'1'} name={name} required/></label>)}
+    }}><h2>Your daily goals</h2><p>Calories and protein start with Fuel’s editable defaults. Choose your own targets. Age, activity and goal do not calculate a personalized intake. Your submitted weight starts today’s chart if you haven’t logged a weight today.</p>
+    {([['age','Age (years, optional)'],['height','Height (cm)'],['weight','Weight (kg)'],['calories','Daily calories (kcal)'],['protein','Protein (g)'],['carbs','Carbohydrates (g, optional)'],['fat','Fat (g, optional)']] as const).map(([name,label])=><label key={name}>{label}<input type="number" min={name==='age'||name==='calories'?1:0.000001} step={name==='age'?1:'any'} defaultValue={name==='calories'?DEFAULT_PROFILE.calorieTarget:name==='protein'?DEFAULT_PROFILE.proteinTarget:undefined} name={name} required={!['age','carbs','fat'].includes(name)}/></label>)}
     <label>Activity<select name="activity"><option>Light</option><option>Moderate</option><option>High</option></select></label>
     <label>Goal<select name="goal"><option value="maintenance">Maintain weight</option><option value="fat_loss">Lose fat</option><option value="muscle_gain">Gain muscle</option><option value="recomposition">Recomposition</option></select></label><button>Save goals</button></form>}
     <h2>Water · {water} mL</h2><div style={{display:'flex',gap:8}}>

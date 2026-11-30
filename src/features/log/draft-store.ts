@@ -10,6 +10,7 @@ import type { Macros, Meal, MealItem, MealType } from '@/core/types';
 import { ZERO_MACROS } from '@/core/types';
 import { newId } from '@/data/ids';
 
+import { recoverSessionDraft } from './session-draft';
 import { createStore } from './store';
 
 export interface LogDraft {
@@ -149,20 +150,11 @@ function makeDraftStore(recoverCreate = false) {
     });
   }
 
-  if (recoverCreate && typeof window !== 'undefined') {
-    const key = 'fuel-create-review-v1';
-    try {
-      const saved = JSON.parse(window.sessionStorage.getItem(key) ?? 'null');
-      if (saved && !saved.mealId && typeof saved.name === 'string' && Array.isArray(saved.items)) resetDraft(saved);
-    } catch { /* Storage is optional. */ }
-    draftStore.subscribe(() => {
-      try {
-        window.sessionStorage.removeItem(key);
-        const draft = draftStore.get();
-        if (draft.items.length || draft.photoUri || draft.inputText) window.sessionStorage.setItem(key, JSON.stringify(draft));
-      } catch { /* The current tab can still save its in-memory draft. */ }
-    });
-  }
+  if (recoverCreate) recoverSessionDraft('fuel-create-review-v1',draftStore,(value): value is LogDraft => {
+    const d = value as Partial<LogDraft> | null;
+    return !!d && d.mealId === undefined && typeof d.name === 'string' && Array.isArray(d.items)
+      && d.items.every(item=>item && typeof item.name==='string' && item.per100g && item.totals);
+  }, d=>!!(d.items.length || d.photoUri || d.inputText));
   return { useDraft, getDraft, resetDraft, updateDraft, addDraftItem, removeDraftItem, setDraftItemGrams,
     setDraftItemEstimate, scaleDraftItemGrams, applyPlateSplit, loadMealIntoDraft };
 }

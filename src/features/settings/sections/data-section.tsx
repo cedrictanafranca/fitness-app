@@ -1,3 +1,5 @@
+import { resetComposer } from '@/features/log/composer-store';
+import { draftFor } from '@/features/log/draft-store';
 import { BackupControls } from "@/features/web/backup-controls";
 import { Alert } from '@/services/alert';
 import { Pressable, StyleSheet, Text } from 'react-native';
@@ -24,6 +26,8 @@ const ALL_TABLES: Table[] = [
 async function runReset() {
   try {
     await resetDatabase();
+    resetComposer();
+    draftFor().resetDraft();
     ALL_TABLES.forEach(notify);
   } catch (e) {
     Alert.alert('Reset failed', e instanceof Error ? e.message : 'Something went wrong. Please try again.');

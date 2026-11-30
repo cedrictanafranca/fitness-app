@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { openStore, prepareDiaryWrite, transactionDone } from '@/data/db.web';
 import { storeNames, validateBackup } from '@/data/backup-schema';
+import { resetComposer } from '@/features/log/composer-store';
 import { resetDraft } from '@/features/log/draft-store';
 
 async function download() {
@@ -34,6 +35,7 @@ async function restore(file:File) {
   }
   await transactionDone(tx);
   resetDraft();
+  resetComposer();
   window.location.replace('/');
 }
 

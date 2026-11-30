@@ -27,8 +27,12 @@ export function openStore() {
 let storageRequested = false;
 export function prepareDiaryWrite() {
   if (storageRequested) return;
-  if (/iPhone|iPad|iPod/.test(navigator.userAgent) && !window.matchMedia('(display-mode: standalone)').matches) {
+  let warned = false;
+  try { warned = localStorage.getItem('fuel-browser-storage-ack') === '1'; } catch { /* optional */ }
+  const ios = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  if (!warned && ios && !window.matchMedia('(display-mode: standalone)').matches) {
     if (!window.confirm('This browser and the Home Screen app keep separate diaries. To log in the installed app, cancel and open Fuel from its icon. Continue in this browser?')) throw new Error('Save cancelled.');
+    try { localStorage.setItem('fuel-browser-storage-ack','1'); } catch { /* optional */ }
   }
   storageRequested = true;
   void navigator.storage?.persist?.().catch(()=>{});
