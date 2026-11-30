@@ -1,4 +1,5 @@
-import { Alert, Pressable, StyleSheet, Text } from 'react-native';
+import { Alert } from '@/services/alert';
+import { Pressable, StyleSheet, Text } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { resetDatabase } from '@/data/db';

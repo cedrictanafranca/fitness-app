@@ -23,6 +23,16 @@ Open the HTTPS site in Safari, use Share → Add to Home Screen, enable Open as 
 
 ## Deploy when ready
 
-Vercel Hobby costs $0 for eligible personal use within its quotas. Model calls use your Anthropic account and are billed separately. No sync service is required. In Vercel, import the repository, select Other as the framework preset, choose the reviewed branch and Node 24, and keep the build/output settings from vercel.json. The function bundles Expo's server export to handle API routes. Set ANTHROPIC_API_KEY and USDA_API_KEY as private environment variables. Restrict access to this personal deployment before enabling paid AI calls. Confirm GET /api/health and log a test meal on the final HTTPS origin before keeping a real diary.
+Vercel Hobby costs $0 for eligible personal use within its quotas. Model calls use your Anthropic account and are billed separately. No sync service is required. In Vercel, import the repository, select Other as the framework preset, choose the reviewed branch and Node 24, and keep the build/output settings from vercel.json. The function bundles Expo's server export to handle API routes.
 
-[Hosting plan](https://vercel.com/docs/plans/hobby)
+Deploy first with **no provider keys**. In Project Settings → Deployment Protection enable Vercel Authentication, select **All Deployments**, and save. Hobby supports this scope for production domains, branch aliases and generated URLs. Standard Protection leaves production domains public. Restrict project access to yourself and remove exceptions, shareable links, trusted sources and automation bypasses. [Vercel protection scopes](https://vercel.com/docs/deployment-protection) · [Vercel Authentication](https://vercel.com/docs/deployment-protection/methods-to-protect-deployments/vercel-authentication)
+
+From a clean terminal without authentication cookies or bypass headers, repeat this check for **each** production alias, custom domain and generated deployment URL. Set ORIGIN to the HTTPS origin under test.
+
+```sh
+for route in chat extract-recipe analyze-meal; do
+  curl -q -i -X POST -H 'Content-Type: application/json' -d '{}' "$ORIGIN/api/ai/$route"
+done
+```
+
+Require a Vercel authentication challenge or redirect to Vercel login on every request, before the Fuel handler responds. A Fuel JSON response (even a validation failure), missing URL, or ambiguous error fails the check. Keep keys absent until all checks pass. Then set private production environment variables ANTHROPIC_API_KEY and USDA_API_KEY, redeploy and repeat the anonymous checks. Sign in as owner to verify /api/health. No hosted configuration or endpoint was exercised during this local change.

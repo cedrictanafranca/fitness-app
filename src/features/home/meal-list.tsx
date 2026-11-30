@@ -1,7 +1,8 @@
 import { Link, router, type Href } from 'expo-router';
 import { Image } from 'expo-image';
 import { useState } from 'react';
-import { Alert, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Alert } from '@/services/alert';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Button, Card, EmptyState, EstimateBadge, SectionHeader } from '@/components/ui';

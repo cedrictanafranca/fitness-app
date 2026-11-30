@@ -1,7 +1,8 @@
 import * as Haptics from 'expo-haptics';
 import { useRouter } from 'expo-router';
-import { useMemo, useState } from 'react';
-import { Alert, View } from 'react-native';
+import { useMemo, useRef, useState } from 'react';
+import { Alert } from '@/services/alert';
+import { View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { buildMealItem } from '@/core/nutrition/build';
@@ -40,6 +41,7 @@ export function LogPortionCard({
   const [amount, setAmount] = useState('');
   const [mealType, setMealType] = useState<MealType>(() => inferMealType(new Date()));
   const [error, setError] = useState<string | null>(null);
+  const inFlight = useRef(false);
   const [saving, setSaving] = useState(false);
 
   const batch = selectedId === 'recipe' ? undefined : batches.find((b) => b.id === selectedId);
@@ -78,6 +80,8 @@ export function LogPortionCard({
 
   const log = async () => {
     if (!grams) return setError(mode === 'grams' ? 'Enter how many grams you ate.' : 'Enter how many servings you ate.');
+    if (inFlight.current) return;
+    inFlight.current = true;
     setSaving(true);
     setError(null);
     try {
@@ -102,14 +106,14 @@ export function LogPortionCard({
       });
       Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
       setAmount('');
-      setSaving(false);
       Alert.alert(
         'Logged',
         `${recipe.name}: ${fmtG(item.grams ?? 0)}, ${Math.round(item.totals.calories)} kcal, ${fmtG(item.totals.protein)} protein added to ${mealType}.`,
-        [{ text: 'OK', onPress: () => router.navigate(href(routes.home)) }],
+        [{ text: 'OK', onPress: () => { inFlight.current = false; setSaving(false); router.navigate(href(routes.home)); } }],
         { cancelable: false }
       );
     } catch (e) {
+      inFlight.current = false;
       setError(e instanceof Error ? e.message : String(e));
       setSaving(false);
     }

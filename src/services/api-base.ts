@@ -44,7 +44,7 @@ export async function apiFetchJson(path: string, init?: RequestInit): Promise<un
   try {
     res = await fetch(apiUrl(path), init);
   } catch {
-    throw new Error('Could not reach the app server. Check your connection and that the dev server is running.');
+    throw new Error('Could not reach the app server. Check your connection and try again.');
   }
   let body: unknown = null;
   try {
